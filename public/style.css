@@ -36,7 +36,7 @@ button,input,select{font:inherit;color:inherit}
   margin:0;font-weight:800;font-size:clamp(46px,10.5vw,148px);line-height:.94;letter-spacing:-.035em;
   font-variation-settings:"opsz" 96;max-width:11ch;
 }
-.hero h1 .mark{background:var(--blue);color:#fff;padding:0 .08em;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.hero h1 .mark{color:inherit}
 .hero p{margin:22px 0 28px;max-width:34ch;font-size:clamp(17px,1.8vw,21px);color:#efe6d3}
 .hero .frist{display:inline-block;max-width:none;align-self:flex-start;margin:0 0 22px!important;font-family:var(--mono);font-size:13px;letter-spacing:.02em;background:var(--orange);color:var(--ink);padding:5px 10px;border:2px solid var(--ink)}
 .go{
