@@ -35,8 +35,9 @@ Doppelklick auf `abstimmung-starten.command`. Öffnet die Leitungsseite mit QR-C
 
 Gleiches Muster wie der Immobilien-Analyzer ([[deployment-architektur-render]]): App kostenlos auf Render, Stimmen in Turso (SQLite in der Cloud), weil Render Free keine Festplatte hat.
 
+- **Live:** https://froschzeit-abstimmung.onrender.com (Leitung: `/admin.html`) · Render-Dienst `srv-dbsd5vei0phs73cq0ulg` (Free, Frankfurt) · Turso-Datenbank `froschzeit-abstimmung` (Konto oliver-leder, AWS Frankfurt). Eingerichtet 14.11.2026.
 - Repo: `NAK-FROG/froschzeit-abstimmung` (öffentlich, enthält keine Stimmen und keine Zugangsdaten). Git-Ordner liegt außerhalb von iCloud: `~/Code/git/froschzeit-abstimmung.git`.
-- `render.yaml` legt den Dienst an (Free, Frankfurt, Auto-Deploy bei Push auf `main`).
+- `render.yaml` legt den Dienst an (Free, Frankfurt). Render hängt über die öffentliche Repo-Adresse dran, weil die Render-GitHub-App nur Oliver-Leder sieht: **kein Auto-Deploy**, nach einem Push in Render auf *Manual Deploy* klicken.
 - Umgebungsvariablen: `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN` (aus Turso), `LEITUNG_KEY` (erzeugt Render, steht unter *Environment*).
 - Online ist die IP-Sperre aus: Am Abend hängen alle Handys im selben WLAN an einer IP. Es zählen Browser-Speicher und Cookie. Deshalb: Zahl der Zettel mit den Anwesenden abgleichen.
 - Nach 15 Minuten ohne Zugriff schläft der Dienst, der erste Aufruf dauert dann bis zu einer Minute. Vor der Abstimmung die Leitungsseite einmal öffnen.
@@ -53,4 +54,4 @@ Gleiches Muster wie der Immobilien-Analyzer ([[deployment-architektur-render]]):
    LEITUNG_KEY=<Schlüssel aus Render>
    ```
 
-**Code ändern:** im Vault bearbeiten, dann `git add -A && git commit -m …`. Pushen als NAK-FROG: `gh auth switch -u NAK-FROG && git -c credential.helper='!gh auth git-credential' push; gh auth switch -u Oliver-Leder`. Render baut danach automatisch neu.
+**Code ändern:** im Vault bearbeiten, dann `git add -A && git commit -m …`. Pushen als NAK-FROG: `gh auth switch -u NAK-FROG && git -c credential.helper='!gh auth git-credential' push; gh auth switch -u Oliver-Leder`. Danach in Render *Manual Deploy → Deploy latest commit*.
