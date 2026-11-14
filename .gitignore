@@ -1,0 +1,9 @@
+node_modules/
+# Stimmen bleiben lokal bzw. in Turso – nie ins Repo
+daten/
+ergebnisse/
+# Zugangsdaten
+.env
+.env.*
+*.log
+.DS_Store

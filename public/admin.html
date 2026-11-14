@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<title>Leitung Gastbezirke</title>
+<link rel="stylesheet" href="vendor/fonts.css">
+<script src="vendor/qrcode.min.js"></script>
+<link rel="stylesheet" href="style.css">
+<style>
+  .join{display:grid;grid-template-columns:auto 1fr;gap:clamp(20px,4vw,48px);align-items:center;background:var(--paper);border:2px solid var(--ink);padding:clamp(16px,3vw,28px);margin-bottom:24px}
+  .qr{background:#fff;border:2px solid var(--ink);padding:12px;width:clamp(180px,24vw,280px);aspect-ratio:1}
+  .qr svg{width:100%;height:100%;display:block}
+  .join h1{margin:0 0 6px;font-weight:800;font-size:clamp(40px,6vw,76px);line-height:.88;letter-spacing:-.045em}
+  .url{display:inline-block;background:var(--blue);color:#fff;font-weight:800;font-size:clamp(22px,3vw,34px);padding:4px 12px;margin:10px 0 18px;word-break:break-all}
+  .big{display:flex;align-items:baseline;gap:12px}
+  .big b{font-weight:800;font-size:clamp(64px,9vw,120px);line-height:.85;letter-spacing:-.05em}
+  .ctl{display:flex;gap:8px;flex-wrap:wrap;background:var(--ink);border:2px solid var(--ink);padding:14px;margin-bottom:24px;align-items:center}
+  .ctl .st{color:var(--paper);font-family:var(--mono);font-size:13px;margin-right:auto}
+  .cbtn{border:2px solid var(--paper);background:var(--paper);color:var(--ink);padding:10px 16px;font-weight:700;cursor:pointer;text-decoration:none;font-size:15px}
+  .cbtn:hover{background:#fff}
+  .cbtn.hot{background:var(--orange);border-color:var(--orange)}
+  .cbtn.out{background:transparent;color:var(--paper)}
+  .cbtn.out:hover{background:rgba(255,255,255,.1)}
+  .key{background:var(--paper);border:2px solid var(--ink);padding:clamp(16px,3vw,28px);max-width:520px;margin:40px auto}
+  .key h1{margin:0 0 12px;font-weight:800;font-size:clamp(32px,5vw,52px);letter-spacing:-.04em;line-height:.9}
+  .key form{display:flex;gap:8px;margin-top:14px}
+  .key input{flex:1;min-width:0;border:2px solid var(--ink);padding:10px 12px;font:inherit;font-size:16px;background:#fff}
+  .key button{border:2px solid var(--ink);background:var(--ink);color:var(--paper);font-weight:700;padding:10px 16px;cursor:pointer}
+  .save{display:flex;gap:8px;flex-wrap:wrap;align-items:center;background:var(--paper);border:2px solid var(--ink);padding:14px;margin-bottom:24px}
+  .save b{margin-right:auto;font-size:18px}
+  .save .cbtn{border-color:var(--ink)}
+  .save .cbtn.hot{background:var(--blue);border-color:var(--ink);color:#fff}
+  @media (max-width:640px){ .join{grid-template-columns:1fr;justify-items:center;text-align:center} .big{justify-content:center} }
+</style>
+</head>
+<body>
+<header class="topbar" style="color:var(--paper)">
+  <div class="brand"><img src="logo-loefrog.png" alt="">Leitung · Gastbezirke</div>
+</header>
+<main class="sheet" style="padding-top:12px">
+  <section class="key hidden" id="keyBox">
+    <h1>Leitung</h1>
+    <p class="mono" id="keyMsg">Schlüssel eingeben. Er bleibt in diesem Browser gespeichert.</p>
+    <form id="keyForm"><input id="keyIn" type="password" autocomplete="current-password" placeholder="Leitungs-Schlüssel" aria-label="Leitungs-Schlüssel"><button>Weiter</button></form>
+  </section>
+
+  <div id="panel" class="hidden">
+  <section class="join">
+    <div class="qr" id="qr"></div>
+    <div>
+      <h1>Handy raus,<br>QR scannen.</h1>
+      <div class="mono" id="hint">Gleiches WLAN, dann:</div>
+      <div class="url" id="url">…</div>
+      <div class="big"><b id="count">0</b><span class="mono">Zettel abgegeben.<br>Passt das zu den Leuten im Raum?</span></div>
+      <div class="mono" id="more" style="margin-top:8px"></div>
+    </div>
+  </section>
+
+  <div class="ctl">
+    <span class="st" id="stateTxt"></span>
+    <button class="cbtn hot" data-a="schliessen" id="bClose">Abstimmung schließen</button>
+    <button class="cbtn" data-a="oeffnen" id="bOpen">Wieder öffnen</button>
+    <button class="cbtn hot" data-a="zeigen" id="bShow">Ergebnis freigeben</button>
+    <button class="cbtn" data-a="verbergen" id="bHide">Ergebnis verbergen</button>
+    <button class="cbtn out" data-a="zuruecksetzen">Alles löschen</button>
+  </div>
+
+  <div class="save">
+    <b>Ergebnis speichern</b>
+    <button class="cbtn hot" data-dl="md">Notiz (.md)</button>
+    <button class="cbtn" data-dl="csv">Tabelle (.csv)</button>
+    <button class="cbtn" data-dl="json">Daten (.json)</button>
+  </div>
+
+  <section class="result" id="result"></section>
+  <p class="mono" style="color:#cfc5b0">Ablauf: Kleingedrucktes vorlesen · abstimmen · Zahl prüfen · schließen · Ergebnis speichern.</p>
+  </div>
+</main>
+
+<script src="ergebnis.js"></script>
+<script>
+(function(){
+  var $ = function(id){ return document.getElementById(id); };
+  var KEY = 'froschzeit-leitung';
+  var schluessel = '';
+  try { schluessel = localStorage.getItem(KEY) || ''; } catch(e){}
+  var lastUrl = null, letztes = null, timer = null;
+
+  function api(pfad, opt){
+    opt = opt || {};
+    opt.cache = 'no-store';
+    opt.headers = Object.assign({}, opt.headers || {}, schluessel ? {'X-Leitung': schluessel} : {});
+    return fetch(pfad, opt).then(function(r){
+      if (r.status === 401 || r.status === 429) return r.json().then(function(j){ frageSchluessel(j.fehler); throw new Error(j.fehler); });
+      return r;
+    });
+  }
+  function frageSchluessel(text){
+    $('panel').classList.add('hidden');
+    $('keyBox').classList.remove('hidden');
+    if (text && schluessel) $('keyMsg').textContent = text;
+    $('keyIn').focus();
+  }
+  $('keyForm').addEventListener('submit', function(e){
+    e.preventDefault();
+    schluessel = $('keyIn').value.trim();
+    try { localStorage.setItem(KEY, schluessel); } catch(err){}
+    laden();
+  });
+
+  function zeige(s){
+    $('keyBox').classList.add('hidden');
+    $('panel').classList.remove('hidden');
+    var url = (s.adressen && s.adressen[0]) || location.origin + '/';
+    if (url !== lastUrl && window.qrcode) {
+      var q = qrcode(0, 'M'); q.addData(url); q.make();
+      $('qr').innerHTML = q.createSvgTag({cellSize:6, margin:0, scalable:true});
+      lastUrl = url;
+    }
+    var online = /^https:/.test(url);
+    $('hint').textContent = online ? 'Oder direkt öffnen:' : 'Gleiches WLAN, dann:';
+    $('url').textContent = url.replace(/^https?:\/\//, '').replace(/\/$/, '');
+    $('more').textContent = s.adressen && s.adressen.length > 1 ? 'auch: ' + s.adressen.slice(1).join(', ') : (s.adressen && s.adressen.length ? '' : 'Kein WLAN gefunden.');
+    $('count').textContent = s.stimmzettel;
+    $('stateTxt').textContent = (s.offen ? '● offen' : '○ geschlossen') + ' · Stand ' + (s.ergebnisSichtbar ? 'für alle sichtbar' : 'nur hier') + ' · Speicher ' + (s.speicher === 'turso' ? 'Turso' : 'lokal');
+    $('bClose').classList.toggle('hidden', !s.offen);
+    $('bOpen').classList.toggle('hidden', s.offen);
+    $('bShow').classList.toggle('hidden', s.ergebnisSichtbar);
+    $('bShow').textContent = s.offen ? 'Live-Stand zeigen' : 'Ergebnis freigeben';
+    $('bHide').classList.toggle('hidden', !s.ergebnisSichtbar);
+    $('bHide').textContent = s.offen ? 'Live-Stand verbergen' : 'Ergebnis verbergen';
+    var sig = JSON.stringify(s.ergebnis) + s.offen;
+    if (sig !== letztes) { renderErgebnis($('result'), s, s.offen ? 'Zwischenstand' : 'Ergebnis'); letztes = sig; }
+    if (!timer) timer = setInterval(laden, 3000);
+  }
+  function laden(){
+    return api('/api/admin').then(function(r){ return r.json(); }).then(function(s){
+      if (s.fehler) { $('result').textContent = s.fehler; return; }
+      zeige(s);
+    }).catch(function(){});
+  }
+  document.querySelector('.ctl').addEventListener('click', function(e){
+    var b = e.target.closest('[data-a]'); if (!b) return;
+    var a = b.getAttribute('data-a');
+    if (a === 'zuruecksetzen' && !confirm('Alle Stimmen löschen? Vorher wird eine Sicherung angelegt.')) return;
+    api('/api/admin', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({aktion:a})})
+      .then(function(r){ return r.json(); }).then(zeige).catch(function(){});
+  });
+  document.querySelector('.save').addEventListener('click', function(e){
+    var b = e.target.closest('[data-dl]'); if (!b) return;
+    api('/api/admin/export.' + b.getAttribute('data-dl')).then(function(r){
+      var name = (/filename="([^"]+)"/.exec(r.headers.get('Content-Disposition') || '') || [])[1] || 'ergebnis';
+      return r.blob().then(function(blob){
+        var a = document.createElement('a');
+        a.href = URL.createObjectURL(blob); a.download = name;
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(function(){ URL.revokeObjectURL(a.href); }, 1000);
+      });
+    }).catch(function(){});
+  });
+  laden();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,23 @@
+# Render-Blueprint, gleiches Muster wie der Immobilien-Analyzer: Render Free + Turso.
+# Geheime Werte stehen NICHT hier. Render fragt sie beim Anlegen ab (sync: false)
+# bzw. erzeugt sie selbst (LEITUNG_KEY).
+services:
+  - type: web
+    name: froschzeit-abstimmung
+    runtime: node
+    plan: free
+    region: frankfurt
+    branch: main
+    autoDeploy: true
+    buildCommand: npm ci --omit=dev
+    startCommand: node server.mjs
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: TURSO_DATABASE_URL
+        sync: false
+      - key: TURSO_AUTH_TOKEN
+        sync: false
+      - key: LEITUNG_KEY
+        generateValue: true

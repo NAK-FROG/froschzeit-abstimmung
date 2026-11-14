@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<title>Froschzeit Gastbezirke</title>
+<link rel="stylesheet" href="vendor/fonts.css">
+<link rel="stylesheet" href="vendor/leaflet.css">
+<script src="vendor/leaflet.js"></script>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="hero">
+  <div class="topbar">
+    <div class="brand"><img src="logo-loefrog.png" alt="">LöFROG · Froschzeit</div>
+    <div class="live" id="live"><i></i><span id="liveTxt">verbinde …</span></div>
+  </div>
+  <div class="hero-main">
+    <h1>Wer kommt mit auf den <span class="mark">Langenhard?</span></h1>
+    <p>Du entscheidest, welche Bezirke wir zur Froschzeit anfragen.</p>
+    <a class="go" href="#zettel" id="go">Stimmzettel ausfüllen <span>↓</span></a>
+  </div>
+</header>
+
+<main class="sheet" id="zettel">
+
+  <div class="layout">
+    <div>
+      <div id="questions">
+        <section class="q">
+          <div class="q-head">
+            <span class="q-num">01</span>
+            <div><h2>Wie viele Bezirke zusätzlich?</h2><p>Lörrach und wir (Freiburg/Offenburg) sind sowieso dabei.</p></div>
+          </div>
+          <div class="q-body"><div class="digits" id="digits"></div></div>
+        </section>
+
+        <section class="q">
+          <div class="q-head">
+            <span class="q-num">02</span>
+            <div><h2>Welche Bezirke?</h2><p>Bis zu drei antippen. Auf der Karte oder unten.</p></div>
+          </div>
+          <div id="map" aria-label="Karte der Kirchenbezirke"></div>
+          <div class="chips-ctl">
+            <input id="q" type="search" placeholder="Bezirk oder Gemeinde suchen" aria-label="Suchen">
+            <div class="toggle" role="group" aria-label="Sortierung">
+              <button type="button" class="on" data-sort="abc">A–Z</button>
+              <button type="button" data-sort="km">Nähe</button>
+            </div>
+          </div>
+          <div class="chips" id="chips"></div>
+        </section>
+      </div>
+    </div>
+
+    <aside class="ticket" id="ticket">
+      <div class="t-top">
+        <div class="t-label"><span>Stimmzettel</span><span>Froschzeit</span></div>
+        <div class="t-title">Dein Zettel</div>
+      </div>
+      <div class="t-body">
+        <div class="t-row"><span class="k">Zusätzlich</span><span class="v empty" id="tAnzahl">Frage 01 fehlt</span></div>
+        <div class="t-label"><span>Bezirke</span><span id="tCount">0/3</span></div>
+        <div class="slots" id="slots"></div>
+        <button class="stamp-btn" id="send" disabled>Abstempeln</button>
+        <p class="t-msg" id="msg"></p>
+        <p class="t-foot">Pro Gerät ein Zettel. Danach nicht mehr änderbar.</p>
+        <p class="t-done hidden" id="tDone"></p>
+        <div class="stamp hidden" id="stamp">GEZÄHLT</div>
+      </div>
+    </aside>
+  </div>
+
+  <section class="result hidden" id="ergebnis">
+    <div id="result"></div>
+  </section>
+
+  <section class="small-print">
+        <h3>Das Kleingedruckte</h3>
+        <ol>
+          <li>Eine Stimme pro Gerät. Abgeschickt ist abgeschickt.</li>
+          <li>Bei Frage 01 zählt die mittlere Stimme (Median).</li>
+          <li>Jeder Bezirk höchstens einmal pro Zettel.</li>
+          <li>Die meisten Stimmen werden angefragt, der Rest rückt nach.</li>
+          <li>Gleichstand an der Grenze: Stichwahl per Handzeichen.</li>
+          <li id="regelLive">Den Stand sehen alle live. Die einzelnen Zettel (anonym) erst am Ende.</li>
+          <li>Anfrage heißt nicht Zusage.</li>
+        </ol>
+      </section>
+</main>
+
+<script src="ergebnis.js"></script>
+<script>
+(function(){
+  var LANGENHARD = [48.296, 7.913];
+  var KEY = 'froschzeit-gastbezirke-token';
+  var token = null;
+  try { token = localStorage.getItem(KEY); } catch(e){}
+  if (!token) {
+    token = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : (Date.now().toString(36) + Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2));
+    try { localStorage.setItem(KEY, token); } catch(e){}
+  }
+  var $ = function(id){ return document.getElementById(id); };
+  function esc(s){ return String(s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+  var FIX = {'Lörrach':'LÖ ist gesetzt ❤', 'Freiburg/Offenburg':'Das sind wir ❤'};
+  function fix(n){ return status && status.gesetzt.indexOf(n) >= 0; }
+  var letzterTitel = null, status = null, abgestimmt = false, anzahl = null, auswahl = [], bezirke = {}, layers = {}, orte = {}, letztes = null, sortierung = 'abc';
+
+
+  // ---------- Status ----------
+  function zeige(){
+    if (!status) return;
+    var s = status;
+    $('live').classList.toggle('zu', !s.offen);
+    $('liveTxt').textContent = (s.offen ? 'live' : 'geschlossen') + ' · ' + s.stimmzettel + ' ' + (s.stimmzettel === 1 ? 'Zettel' : 'Zettel');
+    $('ergebnis').classList.toggle('hidden', !s.ergebnisSichtbar);
+    var sig = JSON.stringify(s.ergebnis);
+    var titel = s.offen ? 'Live-Stand' : 'Ergebnis';
+    if (s.ergebnisSichtbar && (sig !== letztes || titel !== letzterTitel)) renderErgebnis($('result'), s, titel);
+    letztes = sig; letzterTitel = titel;
+    $('regelLive').textContent = s.ergebnisSichtbar ? 'Den Stand sehen alle live. Die einzelnen Zettel (anonym) erst am Ende.' : 'Ergebnis und alle Zettel (anonym) gibt\'s erst am Ende.';
+
+    var kannWaehlen = s.offen && !abgestimmt;
+    var war = $('questions').classList.contains('hidden');
+    $('questions').classList.toggle('hidden', !kannWaehlen);
+    if (kannWaehlen && war) setTimeout(function(){ map.invalidateSize(); }, 30);
+    document.querySelector('.layout').classList.toggle('solo', !kannWaehlen);
+    // Nach Freigabe bei geschlossener Abstimmung nur noch das Ergebnis zeigen
+    var nurErgebnis = !s.offen && s.ergebnisSichtbar;
+    document.querySelector('.layout').classList.toggle('hidden', nurErgebnis);
+    document.querySelector('.small-print').classList.toggle('hidden', nurErgebnis);
+    $('go').innerHTML = kannWaehlen ? 'Stimmzettel ausfüllen <span>↓</span>' : (s.ergebnisSichtbar ? (s.offen ? 'Zum Live-Stand' : 'Zum Ergebnis') + ' <span>↓</span>' : 'Zum Zettel <span>↓</span>');
+    $('go').setAttribute('href', kannWaehlen || !s.ergebnisSichtbar ? '#zettel' : '#ergebnis');
+
+    var tk = $('ticket');
+    if (abgestimmt) {
+      tk.classList.add('done');
+      $('stamp').classList.remove('hidden');
+      $('send').disabled = true;
+      $('tDone').classList.remove('hidden');
+      if (!$('tDone').textContent) $('tDone').textContent = 'Von diesem Gerät wurde schon abgestimmt.';
+    } else if (!s.offen) {
+      tk.classList.add('done');
+      $('send').disabled = true;
+      $('tDone').classList.remove('hidden');
+      $('tDone').textContent = 'Die Abstimmung ist geschlossen.';
+    } else {
+      tk.classList.remove('done');
+      $('tDone').classList.add('hidden');
+    }
+  }
+  function ladeStatus(){
+    return fetch('/api/status?token=' + encodeURIComponent(token), {cache:'no-store', credentials:'same-origin'})
+      .then(function(r){ return r.json(); })
+      .then(function(s){
+        var first = !status; status = s; abgestimmt = abgestimmt || !!s.abgestimmt;
+        if (first) { baueFrage1(); zeigeAuswahl(); }
+        zeige();
+      })
+      .catch(function(){ $('liveTxt').textContent = 'keine Verbindung'; });
+  }
+
+  // ---------- Frage 1 ----------
+  function baueFrage1(){
+    $('digits').innerHTML = status.anzahlOptionen.map(function(n){
+      return '<label><input type="radio" name="anzahl" value="' + n + '"><span><b>' + n + '</b><em>' + (n === 0 ? 'keine' : (n === 1 ? 'Bezirk' : 'Bezirke')) + '</em></span></label>';
+    }).join('');
+    $('digits').addEventListener('change', function(e){ anzahl = Number(e.target.value); zeigeAuswahl(); });
+  }
+
+  // ---------- Karte ----------
+  var map = L.map('map', {zoomSnap:.5, scrollWheelZoom:false});
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 13,
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · Bezirksgrenzen abgeleitet, nicht amtlich'
+  }).addTo(map);
+  map.on('focus', function(){ map.scrollWheelZoom.enable(); });
+  map.on('blur', function(){ map.scrollWheelZoom.disable(); });
+  L.marker(LANGENHARD, {icon: L.divIcon({className:'pin', html:'<img src="logo-loefrog.png" alt="">', iconSize:[30,30]})})
+    .bindTooltip('Langenhard<small>hier ist die Froschzeit</small>', {className:'lbl', direction:'top', offset:[0,-14]}).addTo(map);
+
+  function km(a, b){
+    var R = 6371, r = Math.PI/180, dLat = (b[0]-a[0])*r, dLon = (b[1]-a[1])*r;
+    var h = Math.sin(dLat/2)*Math.sin(dLat/2) + Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin(dLon/2)*Math.sin(dLon/2);
+    return 2*R*Math.asin(Math.sqrt(h));
+  }
+  function stil(name){
+    if (fix(name)) return {color:'#101318', weight:2, fillColor:'#fc7425', fillOpacity:.75};
+    if (auswahl.indexOf(name) >= 0) return {color:'#101318', weight:2.5, fillColor:'#3b8ff0', fillOpacity:.8};
+    return {color:'#101318', weight:1.3, opacity:.8, fillColor:'#fff7e8', fillOpacity:.35};
+  }
+  function ladeKarte(){
+    return fetch('/bezirke.geojson').then(function(r){ return r.json(); }).then(function(g){
+      g.features.forEach(function(f){
+        if (f.geometry.type !== 'Point') return;
+        var b = f.properties.bezirk;
+        (orte[b] = orte[b] || []).push(f.properties.gemeinde);
+        (bezirke[b] = bezirke[b] || {pts:[]}).pts.push([f.geometry.coordinates[1], f.geometry.coordinates[0]]);
+      });
+      g.features.forEach(function(f){
+        if (f.geometry.type === 'Point') return;
+        var p = f.properties, b = bezirke[p.bezirk] = bezirke[p.bezirk] || {pts:[]};
+        b.name = p.bezirk;
+        b.gemeinden = Array.isArray(p.gemeinden) ? p.gemeinden.length : p.gemeinden;
+        var lat = 0, lon = 0; b.pts.forEach(function(q){ lat += q[0]; lon += q[1]; });
+        b.km = b.pts.length ? Math.round(km(LANGENHARD, [lat/b.pts.length, lon/b.pts.length])) : 0;
+        var lyr = L.geoJSON(f, {style: function(){ return stil(p.bezirk); }}).addTo(map);
+        layers[p.bezirk] = lyr;
+        if (fix(p.bezirk)) {
+          lyr.bindTooltip(FIX[p.bezirk] || 'gesetzt ❤', {permanent:true, direction:'center', className:'lo'});
+          return;
+        }
+        lyr.bindTooltip('<b>' + esc(p.bezirk) + '</b><small>' + b.gemeinden + ' Gemeinden · ' + b.km + ' km</small>', {className:'lbl', sticky:true, direction:'top', offset:[0,-10]});
+        lyr.on('click', function(){ toggle(p.bezirk); });
+        lyr.on('mouseover', function(){ if (auswahl.indexOf(p.bezirk) < 0) lyr.setStyle({fillColor:'#3b8ff0', fillOpacity:.3}); });
+        lyr.on('mouseout', function(){ lyr.setStyle(stil(p.bezirk)); });
+      });
+      map.fitBounds(L.featureGroup(Object.keys(layers).map(function(k){ return layers[k]; })).getBounds(), {padding:[6,6]});
+      zeigeAuswahl();
+    });
+  }
+
+  // ---------- Auswahl ----------
+  function toggle(name){
+    if (!status || abgestimmt || fix(name)) return;
+    var i = auswahl.indexOf(name);
+    if (i >= 0) auswahl.splice(i, 1);
+    else if (auswahl.length < status.maxBezirke) auswahl.push(name);
+    else { $('msg').textContent = 'Zettel ist voll. Erst einen Sticker abziehen.'; return; }
+    $('msg').textContent = '';
+    zeigeAuswahl();
+  }
+  function zeigeAuswahl(){
+    if (!status) return;
+    Object.keys(layers).forEach(function(k){ layers[k].setStyle(stil(k)); });
+    var a = $('tAnzahl');
+    if (anzahl === null) { a.className = 'v empty'; a.textContent = 'Frage 01 fehlt'; }
+    else { a.className = 'v'; a.textContent = anzahl === 0 ? '0' : '+' + anzahl; }
+    $('tCount').textContent = auswahl.length + '/' + status.maxBezirke;
+    var h = '';
+    for (var i = 0; i < status.maxBezirke; i++) {
+      h += auswahl[i] ? '<div class="slot full"><span>' + esc(auswahl[i]) + '</span><button type="button" data-rm="' + esc(auswahl[i]) + '" aria-label="' + esc(auswahl[i]) + ' entfernen">×</button></div>'
+                      : '<div class="slot">Sticker ' + (i+1) + ' – frei</div>';
+    }
+    $('slots').innerHTML = h;
+    $('send').disabled = anzahl === null || abgestimmt || !status.offen;
+    chips();
+  }
+  function chips(){
+    var q = $('q').value.trim().toLowerCase();
+    var namen = Object.keys(bezirke).filter(function(n){ return bezirke[n].name && !fix(n); });
+    if (sortierung === 'km') namen.sort(function(a,b){ return bezirke[a].km - bezirke[b].km; });
+    else namen.sort(function(a,b){ return a.localeCompare(b, 'de'); });
+    var voll = auswahl.length >= status.maxBezirke, h = '';
+    namen.forEach(function(n){
+      var hit = '';
+      if (q && n.toLowerCase().indexOf(q) < 0) {
+        hit = (orte[n] || []).filter(function(g){ return g.toLowerCase().indexOf(q) >= 0; })[0];
+        if (!hit) return;
+      }
+      var on = auswahl.indexOf(n) >= 0;
+      h += '<button type="button" class="chip' + (on ? ' on' : '') + (!on && voll ? ' dis' : '') + '" data-b="' + esc(n) + '">' + esc(n) +
+           '<small>' + (hit ? esc(hit) + ' · ' : '') + bezirke[n].km + ' km</small></button>';
+    });
+    $('chips').innerHTML = h || '<span class="mono">Nichts gefunden.</span>';
+  }
+
+  $('chips').addEventListener('click', function(e){ var el = e.target.closest('[data-b]'); if (el) toggle(el.getAttribute('data-b')); });
+  $('slots').addEventListener('click', function(e){ var el = e.target.closest('[data-rm]'); if (el) toggle(el.getAttribute('data-rm')); });
+  $('q').addEventListener('input', chips);
+  document.querySelector('.toggle').addEventListener('click', function(e){
+    var b = e.target.closest('[data-sort]'); if (!b) return;
+    sortierung = b.getAttribute('data-sort');
+    this.querySelectorAll('button').forEach(function(x){ x.classList.toggle('on', x === b); });
+    chips();
+  });
+
+  // ---------- Abstempeln ----------
+  $('send').addEventListener('click', function(){
+    if (!confirm('Zettel abstempeln? Danach kannst du nichts mehr ändern.')) return;
+    var btn = this; btn.disabled = true; $('msg').textContent = '';
+    fetch('/api/stimme', {method:'POST', credentials:'same-origin', headers:{'Content-Type':'application/json'}, body: JSON.stringify({token:token, anzahl:anzahl, bezirke:auswahl})})
+      .then(function(r){ return r.json().then(function(j){ return {ok:r.ok, code:r.status, j:j}; }); })
+      .then(function(res){
+        if (res.code === 409) { abgestimmt = true; zeige(); return; }
+        if (!res.ok) throw new Error(res.j.fehler || 'Fehler');
+        abgestimmt = true;
+        $('tDone').textContent = 'Danke! Dein Zettel ist im Live-Stand.';
+        $('stamp').classList.add('hit');
+        ladeStatus();
+        $('ticket').scrollIntoView({behavior:'smooth', block:'center'});
+      })
+      .catch(function(err){ $('msg').textContent = err.message; btn.disabled = anzahl === null; });
+  });
+
+  ladeStatus().then(ladeKarte);
+  setInterval(ladeStatus, 5000);
+})();
+</script>
+</body>
+</html>
