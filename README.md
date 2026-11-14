@@ -53,4 +53,4 @@ Gleiches Muster wie der Immobilien-Analyzer ([[deployment-architektur-render]]):
    LEITUNG_KEY=<Schlüssel aus Render>
    ```
 
-**Code ändern:** im Vault bearbeiten, dann `git add -A && git commit -m … && git push`. Render baut automatisch neu.
+**Code ändern:** im Vault bearbeiten, dann `git add -A && git commit -m …`. Pushen als NAK-FROG: `gh auth switch -u NAK-FROG && git -c credential.helper='!gh auth git-credential' push; gh auth switch -u Oliver-Leder`. Render baut danach automatisch neu.
