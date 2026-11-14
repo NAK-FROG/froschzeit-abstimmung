@@ -38,7 +38,7 @@
       });
       h += '</ol>';
     }
-    if (e.gleichstand) h += '<div class="callout">Gleichstand: ' + e.gleichstand.map(esc).join(', ') + '. ' + (status.offen ? 'Bleibt das so, entscheidet am Ende eine Stichwahl per Handzeichen.' : 'Jetzt Stichwahl per Handzeichen.') + '</div>';
+    if (e.gleichstand) h += '<div class="callout">Gleichstand: ' + e.gleichstand.map(esc).join(', ') + '. ' + (status.offen ? 'Bleibt das so, entscheidet am Ende die Jugendorga.' : 'Die Jugendorga entscheidet.') + '</div>';
     h += '<p class="fine">Ohne Stempel = Nachrücker, in dieser Reihenfolge. Anfrage heißt nicht Zusage.</p>';
 
     if (!e.zettel) { el.innerHTML = h + '<p class="fine">Alle Zettel (anonym) gibt es, sobald die Abstimmung geschlossen ist.</p></div>'; return; }

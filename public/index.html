@@ -20,6 +20,7 @@
   <div class="hero-main">
     <h1>Wer kommt mit auf den <span class="mark">Langenhard?</span></h1>
     <p>Du entscheidest, welche Bezirke wir zur Froschzeit anfragen.</p>
+    <p class="frist hidden" id="frist"></p>
     <a class="go" href="#zettel" id="go">Stimmzettel ausfüllen <span>↓</span></a>
   </div>
 </header>
@@ -84,7 +85,7 @@
           <li>Bei Frage 01 zählt die mittlere Stimme (Median).</li>
           <li>Jeder Bezirk höchstens einmal pro Zettel.</li>
           <li>Die meisten Stimmen werden angefragt, der Rest rückt nach.</li>
-          <li>Gleichstand an der Grenze: Stichwahl per Handzeichen.</li>
+          <li>Gleichstand an der Grenze: Die Jugendorga entscheidet.</li>
           <li id="regelLive">Den Stand sehen alle live. Die einzelnen Zettel (anonym) erst am Ende.</li>
           <li>Anfrage heißt nicht Zusage.</li>
         </ol>
@@ -114,7 +115,11 @@
     if (!status) return;
     var s = status;
     $('live').classList.toggle('zu', !s.offen);
-    $('liveTxt').textContent = (s.offen ? 'live' : 'geschlossen') + ' · ' + s.stimmzettel + ' ' + (s.stimmzettel === 1 ? 'Zettel' : 'Zettel');
+    $('liveTxt').textContent = (s.offen ? 'live' : 'geschlossen') + ' · ' + s.stimmzettel + ' Zettel';
+    var fr = s.ende ? new Date(s.ende) : null;
+    $('frist').classList.toggle('hidden', !fr);
+    if (fr) $('frist').textContent = (s.offen ? 'Abstimmen bis ' : 'Abstimmung beendet am ') +
+      fr.toLocaleString('de-DE', {weekday:'short', day:'numeric', month:'long', hour:'2-digit', minute:'2-digit'}) + ' Uhr';
     $('ergebnis').classList.toggle('hidden', !s.ergebnisSichtbar);
     var sig = JSON.stringify(s.ergebnis);
     var titel = s.offen ? 'Live-Stand' : 'Ergebnis';

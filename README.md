@@ -4,9 +4,9 @@ Abstimmungs-Tool im Stimmzettel-Look (Plakat-Schrift, Sticker, Stempel), mit Log
 
 ## Starten
 
-Doppelklick auf `abstimmung-starten.command`. Öffnet die Leitungsseite mit QR-Code. Handys im selben WLAN scannen den Code und stimmen ab. Beenden: Terminal-Fenster schließen oder Ctrl+C.
+Die Abstimmung läuft **dauerhaft online** (siehe unten). Lokal zum Ausprobieren: Doppelklick auf `abstimmung-starten.command`, öffnet die Leitungsseite. Beenden: Terminal-Fenster schließen oder Ctrl+C.
 
-- Abstimmen: `http://localhost:8080/` (bzw. die WLAN-Adresse auf der Leitungsseite)
+- Abstimmen lokal: `http://localhost:8080/`
 - Leitung: `http://localhost:8080/admin.html`, ohne Schlüssel nur auf dem Rechner, auf dem der Server läuft
 - Stimmen: `daten/stimmen.json`. „Alle Stimmen löschen“ legt vorher eine Sicherung `daten/stimmen-sicherung-….json` an.
 
@@ -15,9 +15,10 @@ Doppelklick auf `abstimmung-starten.command`. Öffnet die Leitungsseite mit QR-C
 1. Eine Stimme pro Gerät, anonym. Nicht änderbar.
 2. **Frage 1:** Wie viele Bezirke zusätzlich zu Lörrach (0 bis 3)? Es gilt der Median, bei gerader Stimmenzahl die kleinere der beiden mittleren Stimmen. Lieber zu wenige anfragen als zu viele, nachfragen geht immer.
 3. **Frage 2:** Bis zu 3 Bezirke, jeder nur einmal, alle Stimmen gleich viel wert. Lörrach (gesetzt) und Freiburg/Offenburg (wir selbst) sind nicht wählbar, auf der Karte orange markiert. Einstellbar über `GESETZT` in `server.mjs`.
-4. **Ergebnis:** Die N Bezirke mit den meisten Stimmen werden angefragt (N = Ergebnis Frage 1). Der Rest bildet die Nachrückliste. Gleichstand an der Grenze: Stichwahl per Handzeichen.
+4. **Ergebnis:** Die N Bezirke mit den meisten Stimmen werden angefragt (N = Ergebnis Frage 1). Der Rest bildet die Nachrückliste. Gleichstand an der Grenze: Die Jugendorga entscheidet.
 5. Den Live-Stand (Median, Rangliste) sehen alle, sobald jemand abstimmt. Die einzelnen Zettel (anonym) erst, wenn die Leitung schließt. Die Leitung kann den Live-Stand auch verbergen.
-6. Anfrage ist keine Zusage. Sagt ein Bezirk ab, wird der nächste auf der Rangliste gefragt.
+6. **Frist:** Auf der Leitungsseite „Abstimmen bis …“ setzen. Danach schließt die Abstimmung von selbst, und alle Zettel werden sichtbar. „Wieder öffnen“ hebt eine abgelaufene Frist auf.
+7. Anfrage ist keine Zusage. Sagt ein Bezirk ab, wird der nächste auf der Rangliste gefragt.
 
 ## Grenzen
 
@@ -39,8 +40,8 @@ Gleiches Muster wie der Immobilien-Analyzer ([[deployment-architektur-render]]):
 - Repo: `NAK-FROG/froschzeit-abstimmung` (öffentlich, enthält keine Stimmen und keine Zugangsdaten). Git-Ordner liegt außerhalb von iCloud: `~/Code/git/froschzeit-abstimmung.git`.
 - `render.yaml` legt den Dienst an (Free, Frankfurt). Render hängt über die öffentliche Repo-Adresse dran, weil die Render-GitHub-App nur Oliver-Leder sieht: **kein Auto-Deploy**, nach einem Push in Render auf *Manual Deploy* klicken.
 - Umgebungsvariablen: `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN` (aus Turso), `LEITUNG_KEY` (erzeugt Render, steht unter *Environment*).
-- Online ist die IP-Sperre aus: Am Abend hängen alle Handys im selben WLAN an einer IP. Es zählen Browser-Speicher und Cookie. Deshalb: Zahl der Zettel mit den Anwesenden abgleichen.
-- Nach 15 Minuten ohne Zugriff schläft der Dienst, der erste Aufruf dauert dann bis zu einer Minute. Vor der Abstimmung die Leitungsseite einmal öffnen.
+- Online ist die IP-Sperre aus: Geschwister im selben Heim-WLAN oder viele Handys im Mobilfunk teilen sich eine IP und würden sich sonst gegenseitig sperren. Es zählen Browser-Speicher und Cookie. Wer es drauf anlegt (privates Fenster, zweiter Browser), kann mehrfach abstimmen. Deshalb die Zahl der Zettel mit der Zahl der Jugendlichen vergleichen.
+- Nach 15 Minuten ohne Zugriff schläft der Dienst. Wer dann den Link öffnet, wartet bis zu einer Minute (Render zeigt eine Ladeseite). Danach geht es flüssig. Ein Dauer-Ping ist bewusst nicht eingerichtet: Render Free hat 750 Stunden pro Monat für alle Dienste zusammen, der Immobilien-Analyzer braucht davon auch etwas.
 - „Alles löschen“ legt online vorher eine Sicherung in der Turso-Tabelle `sicherungen` an.
 
 **Einmalig einrichten**

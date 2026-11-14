@@ -31,6 +31,10 @@
   .save{display:flex;gap:8px;flex-wrap:wrap;align-items:center;background:var(--paper);border:2px solid var(--ink);padding:14px;margin-bottom:24px}
   .save b{margin-right:auto;font-size:18px}
   .save .cbtn{border-color:var(--ink)}
+  .save input{border:2px solid var(--ink);padding:9px 10px;font:inherit;font-size:15px;background:#fff}
+  .share{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 0 18px}
+  .share .url{margin:0}
+  .share .cbtn{border-color:var(--ink)}
   .save .cbtn.hot{background:var(--blue);border-color:var(--ink);color:#fff}
   @media (max-width:640px){ .join{grid-template-columns:1fr;justify-items:center;text-align:center} .big{justify-content:center} }
 </style>
@@ -50,10 +54,10 @@
   <section class="join">
     <div class="qr" id="qr"></div>
     <div>
-      <h1>Handy raus,<br>QR scannen.</h1>
-      <div class="mono" id="hint">Gleiches WLAN, dann:</div>
-      <div class="url" id="url">…</div>
-      <div class="big"><b id="count">0</b><span class="mono">Zettel abgegeben.<br>Passt das zu den Leuten im Raum?</span></div>
+      <h1>Link teilen.</h1>
+      <div class="mono" id="hint">Für WhatsApp, Mail oder Aushang (QR):</div>
+      <div class="share"><div class="url" id="url">…</div><button class="cbtn" id="copy" type="button">Kopieren</button></div>
+      <div class="big"><b id="count">0</b><span class="mono">Zettel abgegeben.<br><span id="fristInfo">Keine Frist gesetzt.</span></span></div>
       <div class="mono" id="more" style="margin-top:8px"></div>
     </div>
   </section>
@@ -67,7 +71,14 @@
     <button class="cbtn out" data-a="zuruecksetzen">Alles löschen</button>
   </div>
 
-  <div class="save">
+  <form class="save" id="fristForm">
+    <b>Frist</b>
+    <input type="datetime-local" id="fristIn" aria-label="Abstimmen bis">
+    <button class="cbtn hot" type="submit">Frist setzen</button>
+    <button class="cbtn" type="button" id="fristWeg">Ohne Frist</button>
+  </form>
+
+  <div class="save" id="dl">
     <b>Ergebnis speichern</b>
     <button class="cbtn hot" data-dl="md">Notiz (.md)</button>
     <button class="cbtn" data-dl="csv">Tabelle (.csv)</button>
@@ -75,7 +86,7 @@
   </div>
 
   <section class="result" id="result"></section>
-  <p class="mono" style="color:#cfc5b0">Ablauf: Kleingedrucktes vorlesen · abstimmen · Zahl prüfen · schließen · Ergebnis speichern.</p>
+  <p class="mono" style="color:#cfc5b0">Ablauf: Frist setzen · Link teilen · nach Ende Ergebnis speichern. Die Abstimmung schließt mit der Frist von selbst.</p>
   </div>
 </main>
 
@@ -86,7 +97,7 @@
   var KEY = 'froschzeit-leitung';
   var schluessel = '';
   try { schluessel = localStorage.getItem(KEY) || ''; } catch(e){}
-  var lastUrl = null, letztes = null, timer = null;
+  var lastUrl = null, lastShare = '', letztes = null, timer = null;
 
   function api(pfad, opt){
     opt = opt || {};
@@ -119,8 +130,10 @@
       $('qr').innerHTML = q.createSvgTag({cellSize:6, margin:0, scalable:true});
       lastUrl = url;
     }
-    var online = /^https:/.test(url);
-    $('hint').textContent = online ? 'Oder direkt öffnen:' : 'Gleiches WLAN, dann:';
+    lastShare = url;
+    var fr = s.ende ? new Date(s.ende) : null;
+    $('fristInfo').textContent = fr ? (s.offen ? 'Läuft bis ' : 'Beendet am ') + fr.toLocaleString('de-DE', {weekday:'short', day:'numeric', month:'long', hour:'2-digit', minute:'2-digit'}) + ' Uhr.' : (s.offen ? 'Keine Frist, offen bis du schließt.' : 'Geschlossen.');
+    if (document.activeElement !== $('fristIn')) $('fristIn').value = fr ? new Date(fr - fr.getTimezoneOffset() * 60000).toISOString().slice(0, 16) : '';
     $('url').textContent = url.replace(/^https?:\/\//, '').replace(/\/$/, '');
     $('more').textContent = s.adressen && s.adressen.length > 1 ? 'auch: ' + s.adressen.slice(1).join(', ') : (s.adressen && s.adressen.length ? '' : 'Kein WLAN gefunden.');
     $('count').textContent = s.stimmzettel;
@@ -148,7 +161,22 @@
     api('/api/admin', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({aktion:a})})
       .then(function(r){ return r.json(); }).then(zeige).catch(function(){});
   });
-  document.querySelector('.save').addEventListener('click', function(e){
+  function aktion(body){
+    return api('/api/admin', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body)})
+      .then(function(r){ return r.json(); }).then(function(s){ if (s.fehler) alert(s.fehler); else zeige(s); }).catch(function(){});
+  }
+  $('fristForm').addEventListener('submit', function(e){
+    e.preventDefault();
+    var v = $('fristIn').value; if (!v) return;
+    aktion({aktion:'ende', ende: new Date(v).toISOString()});
+  });
+  $('fristWeg').addEventListener('click', function(){ aktion({aktion:'ende', ende:null}); });
+  $('copy').addEventListener('click', function(){
+    var b = this;
+    (navigator.clipboard ? navigator.clipboard.writeText(lastShare) : Promise.reject()).then(function(){ b.textContent = 'Kopiert ✓'; }, function(){ b.textContent = 'Bitte markieren'; });
+    setTimeout(function(){ b.textContent = 'Kopieren'; }, 2000);
+  });
+  document.getElementById("dl").addEventListener('click', function(e){
     var b = e.target.closest('[data-dl]'); if (!b) return;
     api('/api/admin/export.' + b.getAttribute('data-dl')).then(function(r){
       var name = (/filename="([^"]+)"/.exec(r.headers.get('Content-Disposition') || '') || [])[1] || 'ergebnis';

@@ -39,6 +39,11 @@ const WAEHLBAR = new Set(ALLE_BEZIRKE.filter(b => !GESETZT.includes(b)));
 const speicher = await oeffneSpeicher(DATA);
 let state = await speicher.laden();
 
+// Offen = von der Leitung geoeffnet und Frist (falls gesetzt) noch nicht vorbei
+function istOffen() {
+  return state.offen && !(state.ende && Date.now() >= Date.parse(state.ende));
+}
+
 // ---------- Auswertung ----------
 // Frage 1: Median (bei gerader Anzahl die kleinere der beiden mittleren Stimmen)
 // Frage 2: jede Stimme zaehlt gleich, Rangliste nach Stimmen
@@ -97,16 +102,16 @@ function hatAbgestimmt(req, token) {
 }
 
 // Oeffentlich: Live-Stand, sofern nicht verborgen. Die einzelnen Zettel erst nach Schluss,
-// damit niemand im Raum am Sprung der Liste ablesen kann, was der Nachbar gewaehlt hat.
+// damit niemand am Sprung der Liste ablesen kann, was eine bestimmte Person gerade gewaehlt hat.
 function oeffentlicherStatus(admin = false) {
   let ergebnis = null;
   if (state.ergebnisSichtbar || admin) {
     ergebnis = auswertung();
-    if (state.offen && !admin) ergebnis.zettel = null;
+    if (istOffen() && !admin) ergebnis.zettel = null;
   }
   return {
     gesetzt: GESETZT, maxBezirke: MAX_BEZIRKE, anzahlOptionen: ANZAHL_OPTIONEN,
-    offen: state.offen, ergebnisSichtbar: state.ergebnisSichtbar,
+    offen: istOffen(), ende: state.ende, ergebnisSichtbar: state.ergebnisSichtbar,
     stimmzettel: Object.keys(state.stimmen).length,
     ergebnis,
   };
@@ -156,11 +161,14 @@ function csv() {
   e.rangliste.forEach((r, i) => zeilen.push([i + 1, q(r.bezirk), r.stimmen, STATUS_TXT[r.status]].join(';')));
   return '﻿' + zeilen.join('\r\n');
 }
+function fristText(iso) {
+  return new Intl.DateTimeFormat('de-DE', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/Berlin' }).format(new Date(iso));
+}
 function zeitstempel() {
   return new Intl.DateTimeFormat('de-DE', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/Berlin' }).format(new Date());
 }
 function exportJson() {
-  return JSON.stringify({ stand: new Date().toISOString(), offen: state.offen, gesetzt: GESETZT, ...auswertung() }, null, 2);
+  return JSON.stringify({ stand: new Date().toISOString(), offen: istOffen(), ende: state.ende, gesetzt: GESETZT, ...auswertung() }, null, 2);
 }
 function markdown() {
   const e = auswertung();
@@ -173,7 +181,7 @@ function markdown() {
     '',
     '# Abstimmung Gastbezirke Froschzeit',
     '',
-    `Stand ${zeitstempel()} · Abstimmung ${state.offen ? '**noch offen**, Zwischenstand' : 'geschlossen'} · ${e.stimmzettel} Stimmzettel`,
+    `Stand ${zeitstempel()} · Abstimmung ${istOffen() ? '**noch offen**, Zwischenstand' : 'geschlossen'}${state.ende ? ' · Frist ' + fristText(state.ende) : ''} · ${e.stimmzettel} Stimmzettel`,
     '',
     `Gesetzt: ${GESETZT.join(', ')}. Bezug: [[protokoll-2026-10-01-jugendorga]], [[froschzeit-2026-programm]].`,
     '',
@@ -190,7 +198,7 @@ function markdown() {
   if (!e.rangliste.length) z.push('Kein Bezirk gewählt.');
   else z.push('| Platz | Bezirk | Stimmen | Status |', '|---|---|---|---|',
     ...e.rangliste.map((r, i) => `| ${i + 1} | ${r.bezirk} | ${r.stimmen} | ${STATUS_TXT[r.status]} |`));
-  if (e.gleichstand) z.push('', `> Gleichstand an der Grenze: ${e.gleichstand.join(', ')}. Stichwahl per Handzeichen.`);
+  if (e.gleichstand) z.push('', `> Gleichstand an der Grenze: ${e.gleichstand.join(', ')}. Die Jugendorga entscheidet.`);
   z.push('', 'Anfrage heißt nicht Zusage. Sagt ein Bezirk ab, wird der nächste auf der Rangliste gefragt.',
     '', '## Alle Stimmzettel (anonym)', '', '| # | Frage 1 | Frage 2 |', '|---|---|---|',
     ...e.zettel.map((s, i) => `| ${i + 1} | +${s.anzahl} | ${s.bezirke.join(', ') || '–'} |`), '');
@@ -232,7 +240,7 @@ const server = http.createServer(async (req, res) => {
       return json(res, 200, { ...oeffentlicherStatus(false), abgestimmt: hatAbgestimmt(req, url.searchParams.get('token')) });
     }
     if (p === '/api/stimme' && req.method === 'POST') {
-      if (!state.offen) return json(res, 403, { fehler: 'Die Abstimmung ist geschlossen.' });
+      if (!istOffen()) return json(res, 403, { fehler: 'Die Abstimmung ist geschlossen.' });
       const b = await body(req);
       const token = String(b.token || '');
       const anzahl = Number(b.anzahl);
@@ -265,12 +273,20 @@ const server = http.createServer(async (req, res) => {
       const tag = new Date().toISOString().slice(0, 10);
       if (p === '/api/admin' && req.method === 'GET') return json(res, 200, adminAntwort());
       if (p === '/api/admin' && req.method === 'POST') {
-        const { aktion } = await body(req);
+        const { aktion, ende } = await body(req);
         if (aktion === 'zuruecksetzen') {
           await speicher.loeschen(state);
           state = leer();
         } else {
-          if (aktion === 'oeffnen') state.offen = true;
+          if (aktion === 'ende') {
+            if (ende && isNaN(Date.parse(ende))) return json(res, 400, { fehler: 'Ungültige Frist.' });
+            state.ende = ende ? new Date(ende).toISOString() : null;
+            if (state.ende && Date.parse(state.ende) > Date.now()) state.offen = true;
+          }
+          else if (aktion === 'oeffnen') {
+            state.offen = true;
+            if (state.ende && Date.parse(state.ende) <= Date.now()) state.ende = null; // abgelaufene Frist aufheben
+          }
           else if (aktion === 'schliessen') state.offen = false;
           else if (aktion === 'zeigen') state.ergebnisSichtbar = true;
           else if (aktion === 'verbergen') state.ergebnisSichtbar = false;

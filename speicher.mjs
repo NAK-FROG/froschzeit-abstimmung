@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 export function leer() {
-  return { offen: true, ergebnisSichtbar: true, stimmen: {} };
+  return { offen: true, ergebnisSichtbar: true, ende: null, stimmen: {} };
 }
 
 // ---------- Lokal: JSON-Datei ----------
@@ -64,7 +64,7 @@ async function tursoSpeicher(url, authToken) {
       });
     },
     async zustand(s) {
-      await db.batch(['offen', 'ergebnisSichtbar'].map(k => ({
+      await db.batch(['offen', 'ergebnisSichtbar', 'ende'].map(k => ({
         sql: 'INSERT INTO zustand (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v',
         args: [k, JSON.stringify(s[k])],
       })), 'write');
@@ -73,7 +73,7 @@ async function tursoSpeicher(url, authToken) {
       const n = leer();
       const schritte = [
         'DELETE FROM stimmen',
-        ...['offen', 'ergebnisSichtbar'].map(k => ({
+        ...['offen', 'ergebnisSichtbar', 'ende'].map(k => ({
           sql: 'INSERT INTO zustand (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v',
           args: [k, JSON.stringify(n[k])],
         })),
