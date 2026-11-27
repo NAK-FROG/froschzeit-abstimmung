@@ -92,6 +92,8 @@
       </section>
 </main>
 
+<script src="config.js"></script>
+<script src="api.js"></script>
 <script src="ergebnis.js"></script>
 <script>
 (function(){
@@ -157,11 +159,12 @@
     }
   }
   function ladeStatus(){
-    return fetch('/api/status?token=' + encodeURIComponent(token), {cache:'no-store', credentials:'same-origin'})
-      .then(function(r){ return r.json(); })
-      .then(function(s){
+    return FzApi.status(token)
+      .then(function(res){
+        if (!res.ok) throw new Error(res.j.fehler);
+        var s = res.j;
         var first = !status; status = s; abgestimmt = abgestimmt || !!s.abgestimmt;
-        if (first) { baueFrage1(); zeigeAuswahl(); }
+        if (first) { baueFrage1(); zeigeAuswahl(); ladeKarte(); }
         zeige();
       })
       .catch(function(){ $('liveTxt').textContent = 'keine Verbindung'; });
@@ -197,7 +200,7 @@
     return {color:'#101318', weight:1.3, opacity:.8, fillColor:'#fff7e8', fillOpacity:.35};
   }
   function ladeKarte(){
-    return fetch('/bezirke.geojson').then(function(r){ return r.json(); }).then(function(g){
+    return fetch('bezirke.geojson').then(function(r){ return r.json(); }).then(function(g){
       g.features.forEach(function(f){
         if (f.geometry.type !== 'Point') return;
         var b = f.properties.bezirk;
@@ -286,8 +289,8 @@
   $('send').addEventListener('click', function(){
     if (!confirm('Zettel abstempeln? Danach kannst du nichts mehr ändern.')) return;
     var btn = this; btn.disabled = true; $('msg').textContent = '';
-    fetch('/api/stimme', {method:'POST', credentials:'same-origin', headers:{'Content-Type':'application/json'}, body: JSON.stringify({token:token, anzahl:anzahl, bezirke:auswahl})})
-      .then(function(r){ return r.json().then(function(j){ return {ok:r.ok, code:r.status, j:j}; }); })
+    $('send').textContent = 'Wird gestempelt …';
+    FzApi.stimme({token:token, anzahl:anzahl, bezirke:auswahl})
       .then(function(res){
         if (res.code === 409) { abgestimmt = true; zeige(); return; }
         if (!res.ok) throw new Error(res.j.fehler || 'Fehler');
@@ -297,11 +300,13 @@
         ladeStatus();
         $('ticket').scrollIntoView({behavior:'smooth', block:'center'});
       })
-      .catch(function(err){ $('msg').textContent = err.message; btn.disabled = anzahl === null; });
+      .catch(function(err){ $('msg').textContent = /fetch|network|Load failed/i.test(err.message) ? 'Keine Verbindung. Bitte nochmal abstempeln.' : err.message; btn.disabled = anzahl === null; })
+      .then(function(){ $('send').textContent = 'Abstempeln'; });
   });
 
-  ladeStatus().then(ladeKarte);
-  setInterval(ladeStatus, 5000);
+  ladeStatus();
+  // Google-Speicher: seltener fragen, sonst stockt es bei vielen Besuchern
+  setInterval(ladeStatus, FzApi.remote ? 20000 : 5000);
 })();
 </script>
 </body>

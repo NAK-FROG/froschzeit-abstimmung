@@ -1,8 +1,9 @@
-// Holt das Ergebnis aus der Online-Abstimmung in den Vault (Ordner ergebnisse/).
-// Braucht .env.cloud mit ABSTIMMUNG_URL und LEITUNG_KEY (steht nicht im Repo).
+// Holt das Ergebnis der Online-Abstimmung in den Vault (Ordner ergebnisse/).
+// Braucht .env.cloud mit FZ_API (Web-App-URL aus Apps Script) und LEITUNG_KEY.
 // Ohne .env.cloud wird der lokale Server (http://localhost:8080) gefragt.
 import fs from 'node:fs';
 import path from 'node:path';
+import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
 
 const DIR = path.dirname(fileURLToPath(import.meta.url));
@@ -12,32 +13,29 @@ try {
     const m = /^\s*([A-Z_]+)\s*=\s*(.*?)\s*$/.exec(z); if (m) env[m[1]] = m[2];
   });
 } catch {}
-const BASIS = (env.ABSTIMMUNG_URL || 'http://localhost:8080').replace(/\/$/, '');
-const headers = env.LEITUNG_KEY ? { 'X-Leitung': env.LEITUNG_KEY } : {};
-const ZIEL = path.join(DIR, 'ergebnisse');
 
-async function hole(endung) {
-  // Render schlaeft nach 15 Minuten, der erste Aufruf dauert bis zu einer Minute
-  for (let i = 0; i < 10; i++) {
-    try {
-      const r = await fetch(`${BASIS}/api/admin/export.${endung}`, { headers, signal: AbortSignal.timeout(30000) });
-      if (r.status === 401) throw new Error('Schlüssel fehlt oder stimmt nicht (LEITUNG_KEY in .env.cloud).');
-      if (r.ok) return r.text();
-      if (r.status < 500) throw new Error(`${r.status} ${await r.text()}`);
-    } catch (e) {
-      if (/Schlüssel|^4\d\d/.test(e.message)) throw e;
-    }
-    console.log('  warte auf den Server …');
-    await new Promise(r => setTimeout(r, 6000));
+// Gleiche Export-Funktionen wie auf der Leitungsseite
+vm.runInThisContext(fs.readFileSync(path.join(DIR, 'docs', 'export.js'), 'utf8'));
+const { FzExport } = globalThis;
+
+async function stand() {
+  if (env.FZ_API) {
+    const r = await fetch(env.FZ_API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ a: 'admin', key: env.LEITUNG_KEY || '' }) });
+    const j = await r.json();
+    if (j.fehler) throw new Error(j.fehler + (j.code === 401 ? ' (LEITUNG_KEY in .env.cloud prüfen)' : ''));
+    return j;
   }
-  throw new Error(`${BASIS} antwortet nicht.`);
+  const r = await fetch('http://localhost:8080/api/admin', { headers: env.LEITUNG_KEY ? { 'X-Leitung': env.LEITUNG_KEY } : {} });
+  const j = await r.json();
+  if (j.fehler) throw new Error(j.fehler);
+  return j;
 }
 
-const md = await hole('md');
-const json = await hole('json');
+const s = await stand();
 const stamp = new Date().toISOString().slice(0, 16).replace('T', '-').replace(':', '');
-fs.mkdirSync(ZIEL, { recursive: true });
+const ziel = path.join(DIR, 'ergebnisse');
+fs.mkdirSync(ziel, { recursive: true });
 const name = `gastbezirke-ergebnis-${stamp}`;
-fs.writeFileSync(path.join(ZIEL, name + '.md'), md);
-fs.writeFileSync(path.join(ZIEL, name + '.json'), json);
-console.log(`\n  Gespeichert: ergebnisse/${name}.md (+ .json)\n  Quelle: ${BASIS}\n`);
+fs.writeFileSync(path.join(ziel, name + '.md'), FzExport.md(s));
+fs.writeFileSync(path.join(ziel, name + '.json'), FzExport.json(s));
+console.log(`\n  Gespeichert: ergebnisse/${name}.md (+ .json), ${s.stimmzettel} Zettel\n`);

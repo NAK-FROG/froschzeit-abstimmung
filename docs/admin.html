@@ -91,21 +91,24 @@
 </main>
 
 <script src="ergebnis.js"></script>
+<script src="config.js"></script>
+<script src="api.js"></script>
+<script src="export.js"></script>
 <script>
 (function(){
   var $ = function(id){ return document.getElementById(id); };
   var KEY = 'froschzeit-leitung';
   var schluessel = '';
   try { schluessel = localStorage.getItem(KEY) || ''; } catch(e){}
-  var lastUrl = null, lastShare = '', letztes = null, timer = null;
+  var lastUrl = null, lastShare = '', letztes = null, timer = null, stand = null;
+  // Link zur Abstimmung = diese Adresse ohne admin.html
+  var abstimmungsUrl = location.href.replace(/admin\.html.*$/, '').replace(/[?#].*$/, '');
 
-  function api(pfad, opt){
-    opt = opt || {};
-    opt.cache = 'no-store';
-    opt.headers = Object.assign({}, opt.headers || {}, schluessel ? {'X-Leitung': schluessel} : {});
-    return fetch(pfad, opt).then(function(r){
-      if (r.status === 401 || r.status === 429) return r.json().then(function(j){ frageSchluessel(j.fehler); throw new Error(j.fehler); });
-      return r;
+  function api(body){
+    return FzApi.admin(schluessel, body).then(function(res){
+      if (res.code === 401 || res.code === 429) { frageSchluessel(res.j.fehler); throw new Error(res.j.fehler); }
+      if (!res.ok) { alert(res.j.fehler || 'Fehler'); throw new Error(res.j.fehler); }
+      return res.j;
     });
   }
   function frageSchluessel(text){
@@ -118,13 +121,15 @@
     e.preventDefault();
     schluessel = $('keyIn').value.trim();
     try { localStorage.setItem(KEY, schluessel); } catch(err){}
+    $('keyMsg').textContent = 'Prüfe …';
     laden();
   });
 
   function zeige(s){
+    stand = s;
     $('keyBox').classList.add('hidden');
     $('panel').classList.remove('hidden');
-    var url = (s.adressen && s.adressen[0]) || location.origin + '/';
+    var url = (s.adressen && s.adressen[0]) || abstimmungsUrl;
     if (url !== lastUrl && window.qrcode) {
       var q = qrcode(0, 'M'); q.addData(url); q.make();
       $('qr').innerHTML = q.createSvgTag({cellSize:6, margin:0, scalable:true});
@@ -135,9 +140,9 @@
     $('fristInfo').textContent = fr ? (s.offen ? 'Läuft bis ' : 'Beendet am ') + fr.toLocaleString('de-DE', {weekday:'short', day:'numeric', month:'long', hour:'2-digit', minute:'2-digit'}) + ' Uhr.' : (s.offen ? 'Keine Frist, offen bis du schließt.' : 'Geschlossen.');
     if (document.activeElement !== $('fristIn')) $('fristIn').value = fr ? new Date(fr - fr.getTimezoneOffset() * 60000).toISOString().slice(0, 16) : '';
     $('url').textContent = url.replace(/^https?:\/\//, '').replace(/\/$/, '');
-    $('more').textContent = s.adressen && s.adressen.length > 1 ? 'auch: ' + s.adressen.slice(1).join(', ') : (s.adressen && s.adressen.length ? '' : 'Kein WLAN gefunden.');
+    $('more').textContent = s.adressen && s.adressen.length > 1 ? 'auch: ' + s.adressen.slice(1).join(', ') : '';
     $('count').textContent = s.stimmzettel;
-    $('stateTxt').textContent = (s.offen ? '● offen' : '○ geschlossen') + ' · Stand ' + (s.ergebnisSichtbar ? 'für alle sichtbar' : 'nur hier') + ' · Speicher ' + (s.speicher === 'turso' ? 'Turso' : 'lokal');
+    $('stateTxt').textContent = (s.offen ? '● offen' : '○ geschlossen') + ' · Stand ' + (s.ergebnisSichtbar ? 'für alle sichtbar' : 'nur hier') + ' · Speicher ' + ({google:'Google Sheet', turso:'Turso'}[s.speicher] || 'lokal');
     $('bClose').classList.toggle('hidden', !s.offen);
     $('bOpen').classList.toggle('hidden', s.offen);
     $('bShow').classList.toggle('hidden', s.ergebnisSichtbar);
@@ -146,25 +151,17 @@
     $('bHide').textContent = s.offen ? 'Live-Stand verbergen' : 'Ergebnis verbergen';
     var sig = JSON.stringify(s.ergebnis) + s.offen;
     if (sig !== letztes) { renderErgebnis($('result'), s, s.offen ? 'Zwischenstand' : 'Ergebnis'); letztes = sig; }
-    if (!timer) timer = setInterval(laden, 3000);
+    if (!timer) timer = setInterval(laden, FzApi.remote ? 15000 : 3000);
   }
-  function laden(){
-    return api('/api/admin').then(function(r){ return r.json(); }).then(function(s){
-      if (s.fehler) { $('result').textContent = s.fehler; return; }
-      zeige(s);
-    }).catch(function(){});
-  }
+  function laden(){ return api().then(zeige).catch(function(){}); }
+  function aktion(body){ return api(body).then(zeige).catch(function(){}); }
+
   document.querySelector('.ctl').addEventListener('click', function(e){
     var b = e.target.closest('[data-a]'); if (!b) return;
     var a = b.getAttribute('data-a');
     if (a === 'zuruecksetzen' && !confirm('Alle Stimmen löschen? Vorher wird eine Sicherung angelegt.')) return;
-    api('/api/admin', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({aktion:a})})
-      .then(function(r){ return r.json(); }).then(zeige).catch(function(){});
+    aktion({aktion:a});
   });
-  function aktion(body){
-    return api('/api/admin', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body)})
-      .then(function(r){ return r.json(); }).then(function(s){ if (s.fehler) alert(s.fehler); else zeige(s); }).catch(function(){});
-  }
   $('fristForm').addEventListener('submit', function(e){
     e.preventDefault();
     var v = $('fristIn').value; if (!v) return;
@@ -176,16 +173,19 @@
     (navigator.clipboard ? navigator.clipboard.writeText(lastShare) : Promise.reject()).then(function(){ b.textContent = 'Kopiert ✓'; }, function(){ b.textContent = 'Bitte markieren'; });
     setTimeout(function(){ b.textContent = 'Kopieren'; }, 2000);
   });
-  document.getElementById("dl").addEventListener('click', function(e){
+  // Exporte entstehen hier im Browser aus dem aktuellen Stand
+  $('dl').addEventListener('click', function(e){
     var b = e.target.closest('[data-dl]'); if (!b) return;
-    api('/api/admin/export.' + b.getAttribute('data-dl')).then(function(r){
-      var name = (/filename="([^"]+)"/.exec(r.headers.get('Content-Disposition') || '') || [])[1] || 'ergebnis';
-      return r.blob().then(function(blob){
-        var a = document.createElement('a');
-        a.href = URL.createObjectURL(blob); a.download = name;
-        document.body.appendChild(a); a.click(); a.remove();
-        setTimeout(function(){ URL.revokeObjectURL(a.href); }, 1000);
-      });
+    var art = b.getAttribute('data-dl');
+    api().then(function(s){
+      zeige(s);
+      var typ = {md:'text/markdown', csv:'text/csv', json:'application/json'}[art] + ';charset=utf-8';
+      var name = (art === 'csv' ? 'gastbezirke-stimmen-' : 'gastbezirke-ergebnis-') + new Date().toISOString().slice(0, 10) + '.' + art;
+      var blob = new Blob([FzExport[art](s)], {type: typ});
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob); a.download = name;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function(){ URL.revokeObjectURL(a.href); }, 1000);
     }).catch(function(){});
   });
   laden();

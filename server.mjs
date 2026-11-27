@@ -11,7 +11,7 @@ import { randomUUID, timingSafeEqual, createHash } from 'node:crypto';
 import { oeffneSpeicher, leer } from './speicher.mjs';
 
 const DIR = path.dirname(fileURLToPath(import.meta.url));
-const PUBLIC = path.join(DIR, 'public');
+const PUBLIC = path.join(DIR, 'docs');
 const DATA = path.join(DIR, 'daten', 'stimmen.json');
 const GEOJSON = path.join(PUBLIC, 'bezirke.geojson');
 const PORT = Number(process.env.PORT || 8080);
