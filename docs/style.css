@@ -15,7 +15,13 @@
 html{scroll-behavior:smooth}
 body{
   margin:0;color:var(--ink);font:16px/1.45 var(--display);font-optical-sizing:auto;-webkit-font-smoothing:antialiased;
-  background:linear-gradient(rgba(16,19,24,.55),rgba(16,19,24,.8)),url("Langenhard.jpeg") center 60%/cover fixed var(--ink);
+  background:var(--ink);
+}
+/* Hintergrundbild als feste Ebene in Bildschirmgröße.
+   background-attachment:fixed kann iOS nicht, dort wurde das Bild auf die ganze Seitenlänge gestreckt. */
+body::before{
+  content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:linear-gradient(rgba(16,19,24,.55),rgba(16,19,24,.8)),url("Langenhard.jpeg") center 60%/cover no-repeat;
 }
 button,input,select{font:inherit;color:inherit}
 .hidden{display:none!important}
@@ -199,7 +205,7 @@ th{font-family:var(--mono);font-weight:500;font-size:12px;color:var(--muted);tex
   .ticket{position:static}
 }
 @media (max-width:640px){
-  body{background-attachment:scroll}
+  body::before{background:linear-gradient(rgba(16,19,24,.35),rgba(16,19,24,.55) 55%,rgba(16,19,24,.8)),url("Langenhard.jpeg") 52% 60%/cover no-repeat}
   .hero{min-height:88svh}
   .q-head{padding:16px 14px 4px;gap:12px}
   .q-num{font-size:46px}
