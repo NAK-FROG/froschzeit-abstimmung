@@ -38,7 +38,7 @@
       });
       h += '</ol>';
     }
-    if (e.gleichstand) h += '<div class="callout">Gleichstand: ' + e.gleichstand.map(esc).join(', ') + '. ' + (status.offen ? 'Bleibt das so, entscheidet am Ende die Jugendorga.' : 'Die Jugendorga entscheidet.') + '</div>';
+    if (e.gleichstand) h += '<div class="callout">Gleichstand: ' + e.gleichstand.map(esc).join(', ') + '. ' + (status.offen ? 'Bleibt das so, entscheidet am Ende das Frogerteam.' : 'Das Frogerteam entscheidet.') + '</div>';
     h += '<p class="fine">Ohne Stempel = Nachrücker, in dieser Reihenfolge. Anfrage heißt nicht Zusage.</p>';
 
     if (e.nachrichten) {

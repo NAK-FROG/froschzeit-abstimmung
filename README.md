@@ -20,7 +20,7 @@ Auf der Seite stehen oben nur drei Punkte: anonym, Anfrage ist keine Zusage, Fri
 2. **Frage 1:** Wie viele Bezirke zusätzlich zu Lörrach (0 bis 3)? Es gilt der Median, bei gerader Stimmenzahl die kleinere der beiden mittleren Stimmen.
 3. **Frage 2:** Bis zu 3 Bezirke, jeder nur einmal. Lörrach (gesetzt) und Freiburg/Offenburg (wir selbst) sind nicht wählbar. Einstellbar über `GESETZT` und `WAEHLBAR` in `apps-script/Code.gs`.
 4. **Frage 3 (freiwillig):** „Möchtest du uns noch etwas für die nächste Froschzeit mitgeben?“, bis 500 Zeichen. Nur die Leitung sieht die Nachrichten (Leitungsseite, Export, Spalte „Nachricht“ im Sheet), alphabetisch und ohne Bezug zum Zettel.
-5. **Ergebnis:** Die N Bezirke mit den meisten Stimmen werden angefragt (N = Ergebnis Frage 1), der Rest rückt nach. Gleichstand an der Grenze: Die Jugendorga entscheidet.
+5. **Ergebnis:** Die N Bezirke mit den meisten Stimmen werden angefragt (N = Ergebnis Frage 1), der Rest rückt nach. Gleichstand an der Grenze: Das Frogerteam entscheidet.
 6. Den Live-Stand sehen alle. Die einzelnen Zettel (anonym) erst nach Schluss.
 7. **Frist:** Sonntag, 6. Dezember 2026, 23:59 Uhr (gesetzt am 27.11.2026). Danach schließt die Abstimmung von selbst. Änderbar auf der Leitungsseite.
 8. Anfrage ist keine Zusage. Sagt ein Bezirk ab, wird der nächste auf der Rangliste gefragt.

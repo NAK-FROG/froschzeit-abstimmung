@@ -40,7 +40,7 @@
       z.push('| Platz | Bezirk | Stimmen | Status |', '|---|---|---|---|');
       e.rangliste.forEach(function (r, i) { z.push('| ' + (i + 1) + ' | ' + r.bezirk + ' | ' + r.stimmen + ' | ' + STATUS_TXT[r.status] + ' |'); });
     }
-    if (e.gleichstand) z.push('', '> Gleichstand an der Grenze: ' + e.gleichstand.join(', ') + '. Die Jugendorga entscheidet.');
+    if (e.gleichstand) z.push('', '> Gleichstand an der Grenze: ' + e.gleichstand.join(', ') + '. Das Frogerteam entscheidet.');
     z.push('', 'Anfrage heißt nicht Zusage. Sagt ein Bezirk ab, wird der nächste auf der Rangliste gefragt.',
       '', '## Alle Stimmzettel (anonym)', '', '| # | Frage 1 | Frage 2 |', '|---|---|---|');
     e.zettel.forEach(function (t, i) { z.push('| ' + (i + 1) + ' | +' + t.anzahl + ' | ' + (t.bezirke.join(', ') || '–') + ' |'); });

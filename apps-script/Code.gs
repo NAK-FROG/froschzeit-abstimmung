@@ -147,7 +147,7 @@ function status(istAdmin, token) {
   if (z.sichtbar || istAdmin) {
     ergebnis = auswertung(liste);
     if (z.offen && !istAdmin) ergebnis.zettel = null;
-    if (!istAdmin) delete ergebnis.nachrichten; // Nachrichten liest nur die Jugendorga
+    if (!istAdmin) delete ergebnis.nachrichten; // Nachrichten liest nur das Frogerteam
   }
   return {
     gesetzt: GESETZT, maxBezirke: MAX_BEZIRKE, anzahlOptionen: ANZAHL_OPTIONEN,
