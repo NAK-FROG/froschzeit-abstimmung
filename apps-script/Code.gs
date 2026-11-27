@@ -1,3 +1,6 @@
+/** @OnlyCurrentDoc */
+// Das Skript darf nur auf dieses eine Sheet zugreifen, nicht auf andere Dateien im Drive.
+
 /**
  * Abstimmung Gastbezirke Froschzeit – Speicher in diesem Google Sheet.
  *

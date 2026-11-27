@@ -1,6 +1,7 @@
 // Abstimmungs-Server Gastbezirke Froschzeit
 // Lokal:  node server.mjs   (oder Doppelklick auf abstimmung-starten.command)
-// Cloud:  Render, Stimmen in Turso (siehe README, render.yaml)
+// Online laeuft die Seite auf GitHub Pages mit Google Apps Script (apps-script/Code.gs).
+// Dieser Server ist nur noch zum lokalen Ausprobieren.
 
 import http from 'node:http';
 import fs from 'node:fs';
@@ -15,7 +16,7 @@ const PUBLIC = path.join(DIR, 'docs');
 const DATA = path.join(DIR, 'daten', 'stimmen.json');
 const GEOJSON = path.join(PUBLIC, 'bezirke.geojson');
 const PORT = Number(process.env.PORT || 8080);
-const CLOUD = Boolean(process.env.TURSO_DATABASE_URL || process.env.RENDER);
+const CLOUD = false; // nur noch lokal
 // Schluessel fuer die Leitungsseite. Lokal ohne Schluessel: nur vom eigenen Rechner.
 const LEITUNG_KEY = process.env.LEITUNG_KEY || '';
 

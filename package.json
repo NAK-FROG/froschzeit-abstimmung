@@ -8,8 +8,5 @@
   "scripts": {
     "start": "node server.mjs",
     "sichern": "node ergebnis-sichern.mjs"
-  },
-  "dependencies": {
-    "@libsql/client": "^0.15.0"
   }
 }
