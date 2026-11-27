@@ -40,6 +40,6 @@ Auf der Seite stehen oben nur drei Punkte: anonym, Anfrage ist keine Zusage, Fri
 
 ## Ändern
 
-- **Seite** (`docs/`): im Vault bearbeiten, committen, als NAK-FROG pushen: `gh auth switch -u NAK-FROG && git -c credential.helper='!gh auth git-credential' push; gh auth switch -u Oliver-Leder`. GitHub Pages ist nach etwa einer Minute aktuell.
+- **Seite** (`docs/`): im Vault bearbeiten. Bei Änderungen an CSS/JS die Versionsnummer `?v=…` in `docs/index.html` und `docs/admin.html` hochzählen, sonst zeigen Handys bis zu 10 Minuten die alte Fassung (Cache von GitHub Pages). Dann committen, als NAK-FROG pushen: `gh auth switch -u NAK-FROG && git -c credential.helper='!gh auth git-credential' push; gh auth switch -u Oliver-Leder`. GitHub Pages ist nach etwa einer Minute aktuell.
 - **Skript** (`apps-script/Code.gs`): im Apps-Script-Editor einfügen, speichern, dann *Bereitstellen → Bereitstellungen verwalten → Bearbeiten → Version: Neue Version → Bereitstellen*. Die URL bleibt gleich.
 - **Lokal ausprobieren** ohne Google: `docs/config.js` vorübergehend auf `''` setzen, `abstimmung-starten.command` doppelklicken (Stimmen dann in `daten/stimmen.json`).
