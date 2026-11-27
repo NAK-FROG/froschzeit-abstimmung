@@ -12,15 +12,18 @@ Abstimmungs-Tool im Stimmzettel-Look (Plakat-Schrift, Sticker, Stempel), mit Log
 
 Umgestellt am 27.11.2026: Vorher liefen Render und Turso. Turso hatte kein Volumen mehr (verbraucht vom Immobilien-Analyzer), deshalb jetzt Google Sheet. Vorteil: Die Seite lädt sofort, kein Einschlafen wie bei Render.
 
-## Regeln (stehen auch auf der Seite)
+## Regeln
 
-1. Eine Stimme pro Gerät, anonym. Nicht änderbar.
-2. **Frage 1:** Wie viele Bezirke zusätzlich zu Lörrach (0 bis 3)? Es gilt der Median, bei gerader Stimmenzahl die kleinere der beiden mittleren Stimmen. Lieber zu wenige anfragen als zu viele, nachfragen geht immer.
-3. **Frage 2:** Bis zu 3 Bezirke, jeder nur einmal, alle Stimmen gleich viel wert. Lörrach (gesetzt) und Freiburg/Offenburg (wir selbst) sind nicht wählbar, auf der Karte orange markiert. Einstellbar über `GESETZT` und `WAEHLBAR` in `apps-script/Code.gs`.
-4. **Ergebnis:** Die N Bezirke mit den meisten Stimmen werden angefragt (N = Ergebnis Frage 1). Der Rest bildet die Nachrückliste. Gleichstand an der Grenze: Die Jugendorga entscheidet.
-5. Den Live-Stand (Median, Rangliste) sehen alle, sobald jemand abstimmt. Die einzelnen Zettel (anonym) erst, wenn die Leitung schließt. Die Leitung kann den Live-Stand auch verbergen.
-6. **Frist:** Auf der Leitungsseite „Abstimmen bis …“ setzen. Danach schließt die Abstimmung von selbst, und alle Zettel werden sichtbar. „Wieder öffnen“ hebt eine abgelaufene Frist auf.
-7. Anfrage ist keine Zusage. Sagt ein Bezirk ab, wird der nächste auf der Rangliste gefragt.
+Auf der Seite stehen oben nur drei Punkte: anonym, Anfrage ist keine Zusage, Frist. Intern gilt:
+
+1. Eine Stimme pro Gerät, nicht änderbar.
+2. **Frage 1:** Wie viele Bezirke zusätzlich zu Lörrach (0 bis 3)? Es gilt der Median, bei gerader Stimmenzahl die kleinere der beiden mittleren Stimmen.
+3. **Frage 2:** Bis zu 3 Bezirke, jeder nur einmal. Lörrach (gesetzt) und Freiburg/Offenburg (wir selbst) sind nicht wählbar. Einstellbar über `GESETZT` und `WAEHLBAR` in `apps-script/Code.gs`.
+4. **Frage 3 (freiwillig):** „Möchtest du uns noch etwas für die nächste Froschzeit mitgeben?“, bis 500 Zeichen. Nur die Leitung sieht die Nachrichten (Leitungsseite, Export, Spalte „Nachricht“ im Sheet), alphabetisch und ohne Bezug zum Zettel.
+5. **Ergebnis:** Die N Bezirke mit den meisten Stimmen werden angefragt (N = Ergebnis Frage 1), der Rest rückt nach. Gleichstand an der Grenze: Die Jugendorga entscheidet.
+6. Den Live-Stand sehen alle. Die einzelnen Zettel (anonym) erst nach Schluss.
+7. **Frist:** Sonntag, 6. Dezember 2026, 23:59 Uhr (gesetzt am 27.11.2026). Danach schließt die Abstimmung von selbst. Änderbar auf der Leitungsseite.
+8. Anfrage ist keine Zusage. Sagt ein Bezirk ab, wird der nächste auf der Rangliste gefragt.
 
 ## Grenzen
 

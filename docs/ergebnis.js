@@ -41,6 +41,10 @@
     if (e.gleichstand) h += '<div class="callout">Gleichstand: ' + e.gleichstand.map(esc).join(', ') + '. ' + (status.offen ? 'Bleibt das so, entscheidet am Ende die Jugendorga.' : 'Die Jugendorga entscheidet.') + '</div>';
     h += '<p class="fine">Ohne Stempel = Nachrücker, in dieser Reihenfolge. Anfrage heißt nicht Zusage.</p>';
 
+    if (e.nachrichten) {
+      h += '<div class="r-sub">03 · Nachrichten (' + e.nachrichten.length + ', nur hier sichtbar)</div>';
+      h += e.nachrichten.length ? '<ul class="msgs">' + e.nachrichten.map(n => '<li>' + esc(n.replace(/^'/, '')) + '</li>').join('') + '</ul>' : '<p class="fine">Noch keine.</p>';
+    }
     if (!e.zettel) { el.innerHTML = h + '<p class="fine">Alle Zettel (anonym) gibt es, sobald die Abstimmung geschlossen ist.</p></div>'; return; }
     h += '<details><summary>Alle ' + e.stimmzettel + ' Zettel ansehen</summary><table><thead><tr><th>#</th><th>01</th><th>02</th></tr></thead><tbody>';
     e.zettel.forEach((z, i) => {

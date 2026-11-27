@@ -22,7 +22,8 @@ const ANZAHL_OPTIONEN = [0, 1, 2, 3];
 // Wählbare Bezirke (aus der Karte, ohne GESETZT). Ändert sich die Karte, hier anpassen.
 const WAEHLBAR = ["Albstadt/Tübingen","Augsburg/Nördlingen","Backnang","Bietigheim-Bissingen","Bretten/Bruchsal","Calw","Dornhan/Villingen-Schwenningen","Erlangen/Würzburg","Esslingen/Stuttgart-Degerloch","Freudenstadt","Göppingen/Kirchheim","Heidelberg","Heidenheim","Heilbronn","Karlsruhe","Kempten","Lyon-Mulhouse","Mannheim/Weinheim","Memmingen","Merlebach","Nagold","Nürtingen","Pforzheim","Ravensburg","Reutlingen","Schwäbisch Gmünd","Schwäbisch Hall","Sindelfingen","Söllingen","Strasbourg","Stuttgart-Bad Cannstatt","Stuttgart/Fellbach","Stuttgart/Leonberg","Stuttgart/Ludwigsburg","Tuttlingen","Ulm"];
 
-const KOPF = ['Zeit', 'Geräte-Kennung', 'Frage 1: zusätzliche Bezirke', 'Bezirk 1', 'Bezirk 2', 'Bezirk 3'];
+const KOPF = ['Zeit', 'Geräte-Kennung', 'Frage 1: zusätzliche Bezirke', 'Bezirk 1', 'Bezirk 2', 'Bezirk 3', 'Nachricht'];
+const MAX_NACHRICHT = 500;
 const P = PropertiesService.getScriptProperties();
 const CACHE = CacheService.getScriptCache();
 const CACHE_KEY = 'zettel';
@@ -76,15 +77,17 @@ function blatt() {
     sh.setFrozenRows(1);
     sh.getRange('1:1').setFontWeight('bold');
   }
+  // Spalte „Nachricht“ nachrüsten, falls das Blatt älter ist
+  if (sh.getRange(1, KOPF.length).getValue() !== KOPF[KOPF.length - 1]) sh.getRange(1, 1, 1, KOPF.length).setValues([KOPF]);
   return sh;
 }
 function zettelFrisch() {
   const sh = blatt();
   const n = sh.getLastRow() - 1;
   if (n < 1) return [];
-  return sh.getRange(2, 1, n, 6).getValues()
+  return sh.getRange(2, 1, n, KOPF.length).getValues()
     .filter(r => r[1] !== '')
-    .map(r => ({ token: String(r[1]), anzahl: Number(r[2]), bezirke: [r[3], r[4], r[5]].map(String).filter(x => x) }));
+    .map(r => ({ token: String(r[1]), anzahl: Number(r[2]), bezirke: [r[3], r[4], r[5]].map(String).filter(x => x), nachricht: String(r[6] || '') }));
 }
 function zettel() {
   const c = CACHE.get(CACHE_KEY);
@@ -131,6 +134,8 @@ function auswertung(liste) {
     stimmzettel: liste.length, anzahlVerteilung: anzahlVerteilung, median: median,
     bezirkeStimmen: liste.reduce((s, z) => s + z.bezirke.length, 0),
     rangliste: rangliste, gleichstand: gleichstand, zettel: anonym,
+    // Nachrichten alphabetisch, damit die Reihenfolge nichts über die Zettel verrät
+    nachrichten: liste.map(z => z.nachricht).filter(x => x).sort((a, b) => a.localeCompare(b, 'de')),
   };
 }
 
@@ -142,6 +147,7 @@ function status(istAdmin, token) {
   if (z.sichtbar || istAdmin) {
     ergebnis = auswertung(liste);
     if (z.offen && !istAdmin) ergebnis.zettel = null;
+    if (!istAdmin) delete ergebnis.nachrichten; // Nachrichten liest nur die Jugendorga
   }
   return {
     gesetzt: GESETZT, maxBezirke: MAX_BEZIRKE, anzahlOptionen: ANZAHL_OPTIONEN,
@@ -157,6 +163,8 @@ function stimme(b) {
   const token = String(b.token || '');
   const anzahl = Number(b.anzahl);
   const bezirke = Array.isArray(b.bezirke) ? b.bezirke.map(String) : [];
+  let nachricht = String(b.nachricht || '').replace(/\s+/g, ' ').trim().slice(0, MAX_NACHRICHT);
+  if (/^[=+\-@]/.test(nachricht)) nachricht = "'" + nachricht; // keine Formeln im Sheet
   if (!zustand().offen) return { fehler: 'Die Abstimmung ist geschlossen.', code: 403 };
   if (!/^[a-z0-9-]{16,64}$/i.test(token)) return { fehler: 'Ungültige Geräte-Kennung.', code: 400 };
   if (ANZAHL_OPTIONEN.indexOf(anzahl) < 0) return { fehler: 'Bitte Frage 1 beantworten.', code: 400 };
@@ -171,7 +179,7 @@ function stimme(b) {
   try {
     const liste = zettelFrisch();
     if (liste.some(x => x.token === token)) return { fehler: 'Von diesem Gerät wurde bereits abgestimmt.', code: 409 };
-    const zeile = [new Date(), token, anzahl].concat([0, 1, 2].map(i => bezirke[i] || ''));
+    const zeile = [new Date(), token, anzahl].concat([0, 1, 2].map(i => bezirke[i] || ''), [nachricht]);
     blatt().appendRow(zeile);
     SpreadsheetApp.flush();
     CACHE.remove(CACHE_KEY);

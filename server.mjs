@@ -84,6 +84,7 @@ function auswertung() {
     anzahlVerteilung, median,
     bezirkeStimmen: zettel.reduce((s, z) => s + z.bezirke.length, 0),
     rangliste, gleichstand, zettel: anonym,
+    nachrichten: zettel.map(z => z.nachricht).filter(Boolean).sort((a, b) => a.localeCompare(b, 'de')),
   };
 }
 
@@ -109,6 +110,7 @@ function oeffentlicherStatus(admin = false) {
   if (state.ergebnisSichtbar || admin) {
     ergebnis = auswertung();
     if (istOffen() && !admin) ergebnis.zettel = null;
+    if (!admin) delete ergebnis.nachrichten;
   }
   return {
     gesetzt: GESETZT, maxBezirke: MAX_BEZIRKE, anzahlOptionen: ANZAHL_OPTIONEN,
@@ -246,6 +248,7 @@ const server = http.createServer(async (req, res) => {
       const token = String(b.token || '');
       const anzahl = Number(b.anzahl);
       const bezirke = Array.isArray(b.bezirke) ? b.bezirke.map(String) : [];
+      const nachricht = String(b.nachricht || '').replace(/\s+/g, ' ').trim().slice(0, 500);
       if (!/^[a-z0-9-]{16,64}$/i.test(token)) return json(res, 400, { fehler: 'Ungültige Geräte-Kennung.' });
       if (!ANZAHL_OPTIONEN.includes(anzahl)) return json(res, 400, { fehler: 'Bitte Frage 1 beantworten.' });
       if (bezirke.length > MAX_BEZIRKE) return json(res, 400, { fehler: `Höchstens ${MAX_BEZIRKE} Bezirke.` });
@@ -255,7 +258,7 @@ const server = http.createServer(async (req, res) => {
       if (!bezirke.every(x => WAEHLBAR.has(x))) return json(res, 400, { fehler: 'Unbekannter Bezirk.' });
       if (hatAbgestimmt(req, token)) return json(res, 409, { fehler: 'Von diesem Gerät wurde bereits abgestimmt.' });
       // Erst im Speicher eintragen (sperrt sofort doppelte Anfragen), dann dauerhaft sichern
-      state.stimmen[token] = { anzahl, bezirke, zeit: new Date().toISOString(), cookie: cookieVon(req), ip: IP_SPERRE ? ipVon(req) : null };
+      state.stimmen[token] = { anzahl, bezirke, nachricht, zeit: new Date().toISOString(), cookie: cookieVon(req), ip: IP_SPERRE ? ipVon(req) : null };
       try { await speicher.stimmeDazu(state, token); }
       catch (err) {
         delete state.stimmen[token];

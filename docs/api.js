@@ -19,7 +19,7 @@
       return fetch('api/status?token=' + encodeURIComponent(token || ''), { cache: 'no-store', credentials: 'same-origin' }).then(verpacke);
     },
     stimme: function (daten) {
-      if (URL_) return remote({ a: 'stimme', token: daten.token, anzahl: daten.anzahl, bezirke: daten.bezirke });
+      if (URL_) return remote({ a: 'stimme', token: daten.token, anzahl: daten.anzahl, bezirke: daten.bezirke, nachricht: daten.nachricht || '' });
       return fetch('api/stimme', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(daten) }).then(verpacke);
     },
     admin: function (key, body) {

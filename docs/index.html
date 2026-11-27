@@ -20,12 +20,17 @@
   <div class="hero-main">
     <h1>Wer kommt mit auf den <span class="mark">Langenhard?</span></h1>
     <p>Du entscheidest, welche Bezirke wir zur Froschzeit anfragen.</p>
-    <p class="frist hidden" id="frist"></p>
     <a class="go" href="#zettel" id="go">Stimmzettel ausfüllen <span>↓</span></a>
   </div>
 </header>
 
 <main class="sheet" id="zettel">
+
+  <section class="vorab" aria-label="Kurz vorab">
+    <div><b>Anonym</b><span>Keine Namen. Eine Stimme pro Gerät.</span></div>
+    <div><b>Anfrage, keine Zusage</b><span>Wir fragen die Bezirke an. Ob sie zusagen, wissen wir noch nicht.</span></div>
+    <div class="hidden" id="vorabFrist"><b id="fristTitel">Läuft bis</b><span id="fristText"></span></div>
+  </section>
 
   <div class="layout">
     <div>
@@ -53,6 +58,17 @@
           </div>
           <div class="chips" id="chips"></div>
         </section>
+
+        <section class="q">
+          <div class="q-head">
+            <span class="q-num">03</span>
+            <div><h2>Noch was?</h2><p>Möchtest du uns noch etwas für die nächste Froschzeit mitgeben? Freiwillig, nur die Jugendorga liest es.</p></div>
+          </div>
+          <div class="q-body">
+            <textarea id="nachricht" maxlength="500" rows="4" placeholder="Ideen, Wünsche, Lob, Kritik …" aria-label="Nachricht an die Jugendorga"></textarea>
+            <div class="zeichen" id="zeichen">0/500</div>
+          </div>
+        </section>
       </div>
     </div>
 
@@ -65,6 +81,7 @@
         <div class="t-row"><span class="k">Zusätzlich</span><span class="v empty" id="tAnzahl">Frage 01 fehlt</span></div>
         <div class="t-label"><span>Bezirke</span><span id="tCount">0/3</span></div>
         <div class="slots" id="slots"></div>
+        <div class="t-row"><span class="k">Nachricht</span><span class="v empty" id="tNachricht">keine</span></div>
         <button class="stamp-btn" id="send" disabled>Abstempeln</button>
         <p class="t-msg" id="msg"></p>
         <p class="t-foot">Pro Gerät ein Zettel. Danach nicht mehr änderbar.</p>
@@ -78,18 +95,6 @@
     <div id="result"></div>
   </section>
 
-  <section class="small-print">
-        <h3>Das Kleingedruckte</h3>
-        <ol>
-          <li>Eine Stimme pro Gerät. Abgeschickt ist abgeschickt.</li>
-          <li>Bei Frage 01 zählt die mittlere Stimme (Median).</li>
-          <li>Jeder Bezirk höchstens einmal pro Zettel.</li>
-          <li>Die meisten Stimmen werden angefragt, der Rest rückt nach.</li>
-          <li>Gleichstand an der Grenze: Die Jugendorga entscheidet.</li>
-          <li id="regelLive">Den Stand sehen alle live. Die einzelnen Zettel (anonym) erst am Ende.</li>
-          <li>Anfrage heißt nicht Zusage.</li>
-        </ol>
-      </section>
 </main>
 
 <script src="config.js"></script>
@@ -119,15 +124,16 @@
     $('live').classList.toggle('zu', !s.offen);
     $('liveTxt').textContent = (s.offen ? 'live' : 'geschlossen') + ' · ' + s.stimmzettel + ' Zettel';
     var fr = s.ende ? new Date(s.ende) : null;
-    $('frist').classList.toggle('hidden', !fr);
-    if (fr) $('frist').textContent = (s.offen ? 'Abstimmen bis ' : 'Abstimmung beendet am ') +
-      fr.toLocaleString('de-DE', {weekday:'short', day:'numeric', month:'long', hour:'2-digit', minute:'2-digit'}) + ' Uhr';
+    $('vorabFrist').classList.toggle('hidden', !fr);
+    if (fr) {
+      $('fristTitel').textContent = s.offen ? 'Läuft bis' : 'Beendet';
+      $('fristText').textContent = fr.toLocaleString('de-DE', {weekday:'long', day:'numeric', month:'long', hour:'2-digit', minute:'2-digit'}) + ' Uhr';
+    }
     $('ergebnis').classList.toggle('hidden', !s.ergebnisSichtbar);
     var sig = JSON.stringify(s.ergebnis);
     var titel = s.offen ? 'Live-Stand' : 'Ergebnis';
     if (s.ergebnisSichtbar && (sig !== letztes || titel !== letzterTitel)) renderErgebnis($('result'), s, titel);
     letztes = sig; letzterTitel = titel;
-    $('regelLive').textContent = s.ergebnisSichtbar ? 'Den Stand sehen alle live. Die einzelnen Zettel (anonym) erst am Ende.' : 'Ergebnis und alle Zettel (anonym) gibt\'s erst am Ende.';
 
     var kannWaehlen = s.offen && !abgestimmt;
     var war = $('questions').classList.contains('hidden');
@@ -137,7 +143,7 @@
     // Nach Freigabe bei geschlossener Abstimmung nur noch das Ergebnis zeigen
     var nurErgebnis = !s.offen && s.ergebnisSichtbar;
     document.querySelector('.layout').classList.toggle('hidden', nurErgebnis);
-    document.querySelector('.small-print').classList.toggle('hidden', nurErgebnis);
+    document.querySelector('.vorab').classList.toggle('hidden', nurErgebnis);
     $('go').innerHTML = kannWaehlen ? 'Stimmzettel ausfüllen <span>↓</span>' : (s.ergebnisSichtbar ? (s.offen ? 'Zum Live-Stand' : 'Zum Ergebnis') + ' <span>↓</span>' : 'Zum Zettel <span>↓</span>');
     $('go').setAttribute('href', kannWaehlen || !s.ergebnisSichtbar ? '#zettel' : '#ergebnis');
 
@@ -290,7 +296,7 @@
     if (!confirm('Zettel abstempeln? Danach kannst du nichts mehr ändern.')) return;
     var btn = this; btn.disabled = true; $('msg').textContent = '';
     $('send').textContent = 'Wird gestempelt …';
-    FzApi.stimme({token:token, anzahl:anzahl, bezirke:auswahl})
+    FzApi.stimme({token:token, anzahl:anzahl, bezirke:auswahl, nachricht:$('nachricht').value.trim().slice(0, 500)})
       .then(function(res){
         if (res.code === 409) { abgestimmt = true; zeige(); return; }
         if (!res.ok) throw new Error(res.j.fehler || 'Fehler');
@@ -302,6 +308,13 @@
       })
       .catch(function(err){ $('msg').textContent = /fetch|network|Load failed/i.test(err.message) ? 'Keine Verbindung. Bitte nochmal abstempeln.' : err.message; btn.disabled = anzahl === null; })
       .then(function(){ $('send').textContent = 'Abstempeln'; });
+  });
+
+  $('nachricht').addEventListener('input', function(){
+    var n = this.value.trim().length;
+    $('zeichen').textContent = this.value.length + '/500';
+    $('tNachricht').textContent = n ? 'dabei ✓' : 'keine';
+    $('tNachricht').classList.toggle('empty', !n);
   });
 
   ladeStatus();
