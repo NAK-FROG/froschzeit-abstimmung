@@ -31,6 +31,8 @@ button,input,select{font:inherit;color:inherit}
 .hero{position:relative;min-height:92svh;display:flex;flex-direction:column;color:var(--paper);overflow:hidden}
 .topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px clamp(16px,4vw,48px)}
 .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:15px}
+.brand > span{display:flex;flex-direction:column;line-height:1.25}
+.brand .datum{font-family:var(--mono);font-weight:400;font-size:12px;letter-spacing:.03em;opacity:.7}
 .brand img{width:40px;height:40px;border-radius:50%;background:#fff;border:2px solid var(--paper)}
 .live{font-family:var(--mono);font-size:13px;display:flex;align-items:center;gap:8px;background:var(--paper);color:var(--ink);padding:6px 12px}
 .live i{width:9px;height:9px;border-radius:50%;background:#2fbf5b;animation:blink 1.6s steps(2) infinite}
