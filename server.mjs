@@ -182,7 +182,7 @@ function markdown() {
     'tags: [froschzeit, jugendorga, abstimmung]',
     '---',
     '',
-    '# Abstimmung Gastbezirke Froschzeit',
+    '# Abstimmung Gastbezirke Froschzeit 2027',
     '',
     `Stand ${zeitstempel()} · Abstimmung ${istOffen() ? '**noch offen**, Zwischenstand' : 'geschlossen'}${state.ende ? ' · Frist ' + fristText(state.ende) : ''} · ${e.stimmzettel} Stimmzettel`,
     '',

@@ -26,7 +26,7 @@
     var e = s.ergebnis, heute = new Date().toISOString().slice(0, 10);
     var z = [
       '---', 'datum: ' + heute, 'tags: [froschzeit, jugendorga, abstimmung]', '---', '',
-      '# Abstimmung Gastbezirke Froschzeit', '',
+      '# Abstimmung Gastbezirke Froschzeit 2027', '',
       'Stand ' + fmt(new Date()) + ' · Abstimmung ' + (s.offen ? '**noch offen**, Zwischenstand' : 'geschlossen') +
         (s.ende ? ' · Frist ' + fmt(new Date(s.ende)) : '') + ' · ' + e.stimmzettel + ' Stimmzettel', '',
       'Gesetzt: ' + s.gesetzt.join(', ') + '. Bezug: [[protokoll-2026-10-01-jugendorga]], [[froschzeit-2026-programm]].', '',
@@ -45,7 +45,7 @@
       '', '## Alle Stimmzettel (anonym)', '', '| # | Frage 1 | Frage 2 |', '|---|---|---|');
     e.zettel.forEach(function (t, i) { z.push('| ' + (i + 1) + ' | ' + (t.anzahl === null ? '–' : '+' + t.anzahl) + ' | ' + (t.bezirke.join(', ') || '–') + ' |'); });
     if (e.nachrichten && e.nachrichten.length) {
-      z.push('', '## Nachrichten für die nächste Froschzeit (anonym)', '');
+      z.push('', '## Nachrichten für die Froschzeit 2027 (anonym)', '');
       e.nachrichten.forEach(function (n) { z.push('- ' + n.replace(/^'/, '')); });
     }
     z.push('');

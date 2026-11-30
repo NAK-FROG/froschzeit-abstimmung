@@ -4,22 +4,22 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow, noarchive">
-<title>Froschzeit Gastbezirke</title>
+<title>Froschzeit 2027 · Gastbezirke</title>
 <link rel="stylesheet" href="vendor/fonts.css">
 <link rel="stylesheet" href="vendor/leaflet.css">
 <script src="vendor/leaflet.js"></script>
-<link rel="stylesheet" href="style.css?v=20261130a">
+<link rel="stylesheet" href="style.css?v=20261130b">
 </head>
 <body>
 
 <header class="hero">
   <div class="topbar">
-    <div class="brand"><img src="logo-loefrog.png" alt="">LöFROG · Froschzeit</div>
+    <div class="brand"><img src="logo-loefrog.png" alt="">LöFROG · Froschzeit 2027</div>
     <div class="live" id="live"><i></i><span id="liveTxt">verbinde …</span></div>
   </div>
   <div class="hero-main">
-    <h1>Wer kommt mit auf den <span class="mark">Langenhard?</span></h1>
-    <p>Du entscheidest, welche Bezirke wir zur Froschzeit anfragen.</p>
+    <h1>Wer kommt 2027 mit auf den <span class="mark">Langenhard?</span></h1>
+    <p>Du entscheidest, welche Bezirke wir zur Froschzeit 2027 anfragen.</p>
     <a class="go" href="#zettel" id="go">Stimmzettel ausfüllen <span>↓</span></a>
   </div>
 </header>
@@ -62,7 +62,7 @@
         <section class="q">
           <div class="q-head">
             <span class="q-num">03</span>
-            <div><h2>Noch was?</h2><p>Möchtest du uns noch etwas für die nächste Froschzeit mitgeben? Freiwillig, nur das Frogerteam liest es.</p></div>
+            <div><h2>Noch was?</h2><p>Möchtest du uns noch etwas für die Froschzeit 2027 mitgeben? Freiwillig, nur das Frogerteam liest es.</p></div>
           </div>
           <div class="q-body">
             <textarea id="nachricht" maxlength="500" rows="4" placeholder="Ideen, Wünsche, Lob, Kritik …" aria-label="Nachricht an das Frogerteam"></textarea>
@@ -74,7 +74,7 @@
 
     <aside class="ticket" id="ticket">
       <div class="t-top">
-        <div class="t-label"><span>Stimmzettel</span><span>Froschzeit</span></div>
+        <div class="t-label"><span>Stimmzettel</span><span>Froschzeit 2027</span></div>
         <div class="t-title">Dein Zettel</div>
       </div>
       <div class="t-body">
@@ -97,9 +97,9 @@
 
 </main>
 
-<script src="config.js?v=20261130a"></script>
-<script src="api.js?v=20261130a"></script>
-<script src="ergebnis.js?v=20261130a"></script>
+<script src="config.js?v=20261130b"></script>
+<script src="api.js?v=20261130b"></script>
+<script src="ergebnis.js?v=20261130b"></script>
 <script>
 (function(){
   var LANGENHARD = [48.296, 7.913];
@@ -193,7 +193,7 @@
   map.on('focus', function(){ map.scrollWheelZoom.enable(); });
   map.on('blur', function(){ map.scrollWheelZoom.disable(); });
   L.marker(LANGENHARD, {icon: L.divIcon({className:'pin', html:'<img src="logo-loefrog.png" alt="">', iconSize:[30,30]})})
-    .bindTooltip('Langenhard<small>hier ist die Froschzeit</small>', {className:'lbl', direction:'top', offset:[0,-14]}).addTo(map);
+    .bindTooltip('Langenhard<small>hier ist die Froschzeit 2027</small>', {className:'lbl', direction:'top', offset:[0,-14]}).addTo(map);
 
   function km(a, b){
     var R = 6371, r = Math.PI/180, dLat = (b[0]-a[0])*r, dLon = (b[1]-a[1])*r;
