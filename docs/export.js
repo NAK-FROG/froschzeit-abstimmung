@@ -9,7 +9,7 @@
     var e = s.ergebnis;
     var q = function (x) { return '"' + String(x).replace(/"/g, '""') + '"'; };
     var z = ['Stimmzettel;Anzahl zusaetzlicher Bezirke;Bezirk 1;Bezirk 2;Bezirk 3'];
-    e.zettel.forEach(function (t, i) { z.push([i + 1, t.anzahl].concat([0, 1, 2].map(function (k) { return q(t.bezirke[k] || ''); })).join(';')); });
+    e.zettel.forEach(function (t, i) { z.push([i + 1, t.anzahl === null ? '' : t.anzahl].concat([0, 1, 2].map(function (k) { return q(t.bezirke[k] || ''); })).join(';')); });
     z.push('', 'Platz;Bezirk;Stimmen;Status');
     e.rangliste.forEach(function (r, i) { z.push([i + 1, q(r.bezirk), r.stimmen, STATUS_TXT[r.status]].join(';')); });
     if (e.nachrichten && e.nachrichten.length) {
@@ -43,7 +43,7 @@
     if (e.gleichstand) z.push('', '> Gleichstand an der Grenze: ' + e.gleichstand.join(', ') + '. Das Frogerteam entscheidet.');
     z.push('', 'Anfrage heißt nicht Zusage. Sagt ein Bezirk ab, wird der nächste auf der Rangliste gefragt.',
       '', '## Alle Stimmzettel (anonym)', '', '| # | Frage 1 | Frage 2 |', '|---|---|---|');
-    e.zettel.forEach(function (t, i) { z.push('| ' + (i + 1) + ' | +' + t.anzahl + ' | ' + (t.bezirke.join(', ') || '–') + ' |'); });
+    e.zettel.forEach(function (t, i) { z.push('| ' + (i + 1) + ' | ' + (t.anzahl === null ? '–' : '+' + t.anzahl) + ' | ' + (t.bezirke.join(', ') || '–') + ' |'); });
     if (e.nachrichten && e.nachrichten.length) {
       z.push('', '## Nachrichten für die nächste Froschzeit (anonym)', '');
       e.nachrichten.forEach(function (n) { z.push('- ' + n.replace(/^'/, '')); });

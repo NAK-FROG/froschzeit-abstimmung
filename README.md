@@ -16,7 +16,7 @@ Umgestellt am 27.11.2026: Vorher liefen Render und Turso. Turso hatte kein Volum
 
 Auf der Seite stehen oben nur drei Punkte: anonym, Anfrage ist keine Zusage, Frist. Intern gilt:
 
-1. Eine Stimme pro Gerät, nicht änderbar.
+1. Eine Stimme pro Gerät, nicht änderbar. Alle drei Fragen sind freiwillig, abstempeln geht ab einer Antwort. Zettel ohne Antwort bei Frage 1 zählen nicht für den Median.
 2. **Frage 1:** Wie viele Bezirke zusätzlich zu Lörrach (0 bis 3)? Es gilt der Median, bei gerader Stimmenzahl die kleinere der beiden mittleren Stimmen.
 3. **Frage 2:** Bis zu 3 Bezirke, jeder nur einmal. Lörrach (gesetzt) und Freiburg/Offenburg (wir selbst) sind nicht wählbar. Einstellbar über `GESETZT` und `WAEHLBAR` in `apps-script/Code.gs`.
 4. **Frage 3 (freiwillig):** „Möchtest du uns noch etwas für die nächste Froschzeit mitgeben?“, bis 500 Zeichen. Nur die Leitung sieht die Nachrichten (Leitungsseite, Export, Spalte „Nachricht“ im Sheet), alphabetisch und ohne Bezug zum Zettel.

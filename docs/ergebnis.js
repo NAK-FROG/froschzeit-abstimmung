@@ -16,7 +16,7 @@
 
     let h = '<div class="r-head"><h2>' + titel + '</h2><div class="score">' +
       '<div><b>' + e.stimmzettel + '</b><span>Zettel</span></div>' +
-      '<div><b>+' + N + '</b><span>Bezirke</span></div></div></div><div class="r-body">';
+      '<div><b>' + (N === null ? '–' : '+' + N) + '</b><span>Bezirke</span></div></div></div><div class="r-body">';
 
     h += '<div class="r-sub">01 · Wie viele zusätzlich?</div><div class="hist">';
     status.anzahlOptionen.forEach(n => {
@@ -48,7 +48,7 @@
     if (!e.zettel) { el.innerHTML = h + '<p class="fine">Alle Zettel (anonym) gibt es, sobald die Abstimmung geschlossen ist.</p></div>'; return; }
     h += '<details><summary>Alle ' + e.stimmzettel + ' Zettel ansehen</summary><table><thead><tr><th>#</th><th>01</th><th>02</th></tr></thead><tbody>';
     e.zettel.forEach((z, i) => {
-      h += '<tr><td>' + (i + 1) + '</td><td>+' + z.anzahl + '</td><td>' + (z.bezirke.length ? z.bezirke.map(esc).join(', ') : '–') + '</td></tr>';
+      h += '<tr><td>' + (i + 1) + '</td><td>' + (z.anzahl === null ? '–' : '+' + z.anzahl) + '</td><td>' + (z.bezirke.length ? z.bezirke.map(esc).join(', ') : '–') + '</td></tr>';
     });
     el.innerHTML = h + '</tbody></table></details></div>';
   };

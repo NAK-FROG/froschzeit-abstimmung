@@ -87,7 +87,7 @@ function zettelFrisch() {
   if (n < 1) return [];
   return sh.getRange(2, 1, n, KOPF.length).getValues()
     .filter(r => r[1] !== '')
-    .map(r => ({ token: String(r[1]), anzahl: Number(r[2]), bezirke: [r[3], r[4], r[5]].map(String).filter(x => x), nachricht: String(r[6] || '') }));
+    .map(r => ({ token: String(r[1]), anzahl: r[2] === '' ? null : Number(r[2]), bezirke: [r[3], r[4], r[5]].map(String).filter(x => x), nachricht: String(r[6] || '') }));
 }
 function zettel() {
   const c = CACHE.get(CACHE_KEY);
@@ -108,8 +108,9 @@ function zustand() {
 function auswertung(liste) {
   const anzahlVerteilung = {};
   ANZAHL_OPTIONEN.forEach(n => { anzahlVerteilung[n] = 0; });
-  liste.forEach(z => { anzahlVerteilung[z.anzahl]++; });
-  const sortiert = liste.map(z => z.anzahl).sort((a, b) => a - b);
+  // Frage 1 ist freiwillig: nur beantwortete Zettel zählen für Verteilung und Median
+  liste.forEach(z => { if (z.anzahl !== null) anzahlVerteilung[z.anzahl]++; });
+  const sortiert = liste.map(z => z.anzahl).filter(a => a !== null).sort((a, b) => a - b);
   const median = sortiert.length ? sortiert[Math.floor((sortiert.length - 1) / 2)] : null;
 
   const zaehler = {};
@@ -128,7 +129,7 @@ function auswertung(liste) {
 
   const anonym = liste
     .map(z => ({ anzahl: z.anzahl, bezirke: z.bezirke.slice().sort((a, b) => a.localeCompare(b, 'de')) }))
-    .sort((a, b) => a.anzahl - b.anzahl || a.bezirke.join().localeCompare(b.bezirke.join(), 'de'));
+    .sort((a, b) => (a.anzahl === null ? -1 : a.anzahl) - (b.anzahl === null ? -1 : b.anzahl) || a.bezirke.join().localeCompare(b.bezirke.join(), 'de'));
 
   return {
     stimmzettel: liste.length, anzahlVerteilung: anzahlVerteilung, median: median,
@@ -161,13 +162,14 @@ function status(istAdmin, token) {
 // ---------- Stimme abgeben ----------
 function stimme(b) {
   const token = String(b.token || '');
-  const anzahl = Number(b.anzahl);
+  const anzahl = (b.anzahl === null || b.anzahl === undefined || b.anzahl === '') ? null : Number(b.anzahl);
   const bezirke = Array.isArray(b.bezirke) ? b.bezirke.map(String) : [];
   let nachricht = String(b.nachricht || '').replace(/\s+/g, ' ').trim().slice(0, MAX_NACHRICHT);
   if (/^[=+\-@]/.test(nachricht)) nachricht = "'" + nachricht; // keine Formeln im Sheet
+  if (anzahl === null && !bezirke.length && !nachricht) return { fehler: 'Bitte mindestens eine Frage beantworten.', code: 400 };
   if (!zustand().offen) return { fehler: 'Die Abstimmung ist geschlossen.', code: 403 };
   if (!/^[a-z0-9-]{16,64}$/i.test(token)) return { fehler: 'Ungültige Geräte-Kennung.', code: 400 };
-  if (ANZAHL_OPTIONEN.indexOf(anzahl) < 0) return { fehler: 'Bitte Frage 1 beantworten.', code: 400 };
+  if (anzahl !== null && ANZAHL_OPTIONEN.indexOf(anzahl) < 0) return { fehler: 'Ungültige Antwort bei Frage 1.', code: 400 };
   if (bezirke.length > MAX_BEZIRKE) return { fehler: 'Höchstens ' + MAX_BEZIRKE + ' Bezirke.', code: 400 };
   if (new Set(bezirke).size !== bezirke.length) return { fehler: 'Jeder Bezirk nur einmal.', code: 400 };
   const fix = bezirke.find(x => GESETZT.indexOf(x) >= 0);
@@ -179,7 +181,7 @@ function stimme(b) {
   try {
     const liste = zettelFrisch();
     if (liste.some(x => x.token === token)) return { fehler: 'Von diesem Gerät wurde bereits abgestimmt.', code: 409 };
-    const zeile = [new Date(), token, anzahl].concat([0, 1, 2].map(i => bezirke[i] || ''), [nachricht]);
+    const zeile = [new Date(), token, anzahl === null ? '' : anzahl].concat([0, 1, 2].map(i => bezirke[i] || ''), [nachricht]);
     blatt().appendRow(zeile);
     SpreadsheetApp.flush();
     CACHE.remove(CACHE_KEY);

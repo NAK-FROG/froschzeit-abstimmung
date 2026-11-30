@@ -51,8 +51,8 @@ function istOffen() {
 function auswertung() {
   const zettel = Object.values(state.stimmen);
   const anzahlVerteilung = Object.fromEntries(ANZAHL_OPTIONEN.map(n => [n, 0]));
-  zettel.forEach(z => { anzahlVerteilung[z.anzahl]++; });
-  const sortiert = zettel.map(z => z.anzahl).sort((a, b) => a - b);
+  zettel.forEach(z => { if (z.anzahl !== null) anzahlVerteilung[z.anzahl]++; });
+  const sortiert = zettel.map(z => z.anzahl).filter(a => a !== null).sort((a, b) => a - b);
   const median = sortiert.length ? sortiert[Math.floor((sortiert.length - 1) / 2)] : null;
 
   const zaehler = {};
@@ -77,7 +77,7 @@ function auswertung() {
   // Anonyme Stimmzettel: ohne Geraete-Kennung und Zeit, nach Inhalt sortiert
   const anonym = zettel
     .map(z => ({ anzahl: z.anzahl, bezirke: [...z.bezirke].sort((a, b) => a.localeCompare(b, 'de')) }))
-    .sort((a, b) => a.anzahl - b.anzahl || a.bezirke.join().localeCompare(b.bezirke.join(), 'de'));
+    .sort((a, b) => (a.anzahl ?? -1) - (b.anzahl ?? -1) || a.bezirke.join().localeCompare(b.bezirke.join(), 'de'));
 
   return {
     stimmzettel: zettel.length,
@@ -159,7 +159,7 @@ function csv() {
   const e = auswertung();
   const q = s => '"' + String(s).replace(/"/g, '""') + '"';
   const zeilen = ['Stimmzettel;Anzahl zusaetzlicher Bezirke;Bezirk 1;Bezirk 2;Bezirk 3'];
-  e.zettel.forEach((z, i) => zeilen.push([i + 1, z.anzahl, ...[0, 1, 2].map(k => q(z.bezirke[k] || ''))].join(';')));
+  e.zettel.forEach((z, i) => zeilen.push([i + 1, z.anzahl ?? '', ...[0, 1, 2].map(k => q(z.bezirke[k] || ''))].join(';')));
   zeilen.push('', 'Platz;Bezirk;Stimmen;Status');
   e.rangliste.forEach((r, i) => zeilen.push([i + 1, q(r.bezirk), r.stimmen, STATUS_TXT[r.status]].join(';')));
   return '﻿' + zeilen.join('\r\n');
@@ -204,7 +204,7 @@ function markdown() {
   if (e.gleichstand) z.push('', `> Gleichstand an der Grenze: ${e.gleichstand.join(', ')}. Das Frogerteam entscheidet.`);
   z.push('', 'Anfrage heißt nicht Zusage. Sagt ein Bezirk ab, wird der nächste auf der Rangliste gefragt.',
     '', '## Alle Stimmzettel (anonym)', '', '| # | Frage 1 | Frage 2 |', '|---|---|---|',
-    ...e.zettel.map((s, i) => `| ${i + 1} | +${s.anzahl} | ${s.bezirke.join(', ') || '–'} |`), '');
+    ...e.zettel.map((s, i) => `| ${i + 1} | ${s.anzahl === null ? '–' : '+' + s.anzahl} | ${s.bezirke.join(', ') || '–'} |`), '');
   return z.join('\n');
 }
 
@@ -246,11 +246,11 @@ const server = http.createServer(async (req, res) => {
       if (!istOffen()) return json(res, 403, { fehler: 'Die Abstimmung ist geschlossen.' });
       const b = await body(req);
       const token = String(b.token || '');
-      const anzahl = Number(b.anzahl);
+      const anzahl = (b.anzahl === null || b.anzahl === undefined || b.anzahl === '') ? null : Number(b.anzahl);
       const bezirke = Array.isArray(b.bezirke) ? b.bezirke.map(String) : [];
       const nachricht = String(b.nachricht || '').replace(/\s+/g, ' ').trim().slice(0, 500);
       if (!/^[a-z0-9-]{16,64}$/i.test(token)) return json(res, 400, { fehler: 'Ungültige Geräte-Kennung.' });
-      if (!ANZAHL_OPTIONEN.includes(anzahl)) return json(res, 400, { fehler: 'Bitte Frage 1 beantworten.' });
+      if (anzahl !== null && !ANZAHL_OPTIONEN.includes(anzahl)) return json(res, 400, { fehler: 'Ungültige Antwort bei Frage 1.' });
       if (bezirke.length > MAX_BEZIRKE) return json(res, 400, { fehler: `Höchstens ${MAX_BEZIRKE} Bezirke.` });
       if (new Set(bezirke).size !== bezirke.length) return json(res, 400, { fehler: 'Jeder Bezirk nur einmal.' });
       const fix = bezirke.find(b => GESETZT.includes(b));
@@ -258,6 +258,7 @@ const server = http.createServer(async (req, res) => {
       if (!bezirke.every(x => WAEHLBAR.has(x))) return json(res, 400, { fehler: 'Unbekannter Bezirk.' });
       if (hatAbgestimmt(req, token)) return json(res, 409, { fehler: 'Von diesem Gerät wurde bereits abgestimmt.' });
       // Erst im Speicher eintragen (sperrt sofort doppelte Anfragen), dann dauerhaft sichern
+      if (anzahl === null && !bezirke.length && !nachricht) return json(res, 400, { fehler: 'Bitte mindestens eine Frage beantworten.' });
       state.stimmen[token] = { anzahl, bezirke, nachricht, zeit: new Date().toISOString(), cookie: cookieVon(req), ip: IP_SPERRE ? ipVon(req) : null };
       try { await speicher.stimmeDazu(state, token); }
       catch (err) {

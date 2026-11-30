@@ -8,7 +8,7 @@
 <link rel="stylesheet" href="vendor/fonts.css">
 <link rel="stylesheet" href="vendor/leaflet.css">
 <script src="vendor/leaflet.js"></script>
-<link rel="stylesheet" href="style.css?v=20261127d">
+<link rel="stylesheet" href="style.css?v=20261130a">
 </head>
 <body>
 
@@ -84,7 +84,7 @@
         <div class="t-row"><span class="k">Nachricht</span><span class="v empty" id="tNachricht">keine</span></div>
         <button class="stamp-btn" id="send" disabled>Abstempeln</button>
         <p class="t-msg" id="msg"></p>
-        <p class="t-foot">Pro Gerät ein Zettel. Danach nicht mehr änderbar.</p>
+        <p class="t-foot">Alle Fragen freiwillig, eine Antwort reicht. Pro Gerät ein Zettel, danach nicht mehr änderbar.</p>
         <p class="t-done hidden" id="tDone"></p>
         <div class="stamp hidden" id="stamp">GEZÄHLT</div>
       </div>
@@ -97,9 +97,9 @@
 
 </main>
 
-<script src="config.js?v=20261127b"></script>
-<script src="api.js?v=20261127b"></script>
-<script src="ergebnis.js?v=20261127c"></script>
+<script src="config.js?v=20261130a"></script>
+<script src="api.js?v=20261130a"></script>
+<script src="ergebnis.js?v=20261130a"></script>
 <script>
 (function(){
   var LANGENHARD = [48.296, 7.913];
@@ -246,11 +246,13 @@
     $('msg').textContent = '';
     zeigeAuswahl();
   }
+  // Abstempeln geht, sobald mindestens eine der drei Fragen beantwortet ist
+  function hatAntwort(){ return anzahl !== null || auswahl.length > 0 || $('nachricht').value.trim().length > 0; }
   function zeigeAuswahl(){
     if (!status) return;
     Object.keys(layers).forEach(function(k){ layers[k].setStyle(stil(k)); });
     var a = $('tAnzahl');
-    if (anzahl === null) { a.className = 'v empty'; a.textContent = 'Frage 01 fehlt'; }
+    if (anzahl === null) { a.className = 'v empty'; a.textContent = 'keine Angabe'; }
     else { a.className = 'v'; a.textContent = anzahl === 0 ? '0' : '+' + anzahl; }
     $('tCount').textContent = auswahl.length + '/' + status.maxBezirke;
     var h = '';
@@ -259,7 +261,7 @@
                       : '<div class="slot">Sticker ' + (i+1) + ' – frei</div>';
     }
     $('slots').innerHTML = h;
-    $('send').disabled = anzahl === null || abgestimmt || !status.offen;
+    $('send').disabled = !hatAntwort() || abgestimmt || !status.offen;
     chips();
   }
   function chips(){
@@ -306,7 +308,7 @@
         ladeStatus();
         $('ticket').scrollIntoView({behavior:'smooth', block:'center'});
       })
-      .catch(function(err){ $('msg').textContent = /fetch|network|Load failed/i.test(err.message) ? 'Keine Verbindung. Bitte nochmal abstempeln.' : err.message; btn.disabled = anzahl === null; })
+      .catch(function(err){ $('msg').textContent = /fetch|network|Load failed/i.test(err.message) ? 'Keine Verbindung. Bitte nochmal abstempeln.' : err.message; btn.disabled = !hatAntwort(); })
       .then(function(){ $('send').textContent = 'Abstempeln'; });
   });
 
@@ -315,6 +317,7 @@
     $('zeichen').textContent = this.value.length + '/500';
     $('tNachricht').textContent = n ? 'dabei ✓' : 'keine';
     $('tNachricht').classList.toggle('empty', !n);
+    zeigeAuswahl();
   });
 
   ladeStatus();
